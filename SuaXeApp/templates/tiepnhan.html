@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiếp Nhận Xe - Quản Lý Trung Tâm Sửa Xe</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #eef3f8;
+      margin: 0;
+      color: #1e293b;
+      font-family: Arial, sans-serif;
+    }
+    .topbar {
+      background-color: #dce8f2;
+      padding: 14px 24px;
+      border-bottom: 1px solid #cbd5e1;
+      text-align: center;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 3px;
+      color: #0b3b2e;
+      font-weight: 700;
+    }
+    .layout {
+      display: flex;
+      min-height: calc(100vh - 55px);
+    }
+    .sidebar {
+      width: 210px;
+      background-color: #ffffff;
+      padding: 18px 12px;
+      border-right: 1px solid #e2e8f0;
+      flex-shrink: 0;
+    }
+    .menu-item {
+      display: block;
+      padding: 10px 14px;
+      margin-bottom: 6px;
+      border-radius: 6px;
+      color: #1e293b;
+      text-decoration: none;
+      font-size: 16px;
+    }
+    .menu-item.active {
+      background-color: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+    .menu-item:hover {
+      background-color: #f1f5f9;
+    }
+    .content {
+      flex: 1;
+      padding: 20px 28px;
+    }
+    .content-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .content-header h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 2px;
+      color: #0f172a;
+    }
+    .quota-badge {
+      background-color: #cbd5e1;
+      color: #1e293b;
+      padding: 8px 16px;
+      font-size: 15px;
+      border-radius: 4px;
+    }
+    .panel {
+      background-color: #ffffff;
+      padding: 18px 22px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .form-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 6px;
+      color: #1e293b;
+    }
+    .field input,
+    .field select {
+      width: 100%;
+      height: 36px;
+      padding: 4px 10px;
+      font-size: 15px;
+      border: 1.5px solid #334155;
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+    .btn-submit-wrap {
+      text-align: center;
+      margin-top: 16px;
+    }
+    .btn-primary {
+      background-color: #2563eb;
+      color: #ffffff;
+      border: 1.5px solid #1e293b;
+      padding: 8px 54px;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+    .btn-primary:hover {
+      background-color: #1d4ed8;
+    }
+    .section-title {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+      font-weight: 500;
+      color: #0f172a;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+    thead th {
+      background-color: #94a3b8;
+      color: #0f172a;
+      font-weight: 500;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    tbody td {
+      background-color: #f1f5f9;
+      padding: 10px 12px;
+      border-top: 2px solid #ffffff;
+    }
+    .alert {
+      padding: 10px 14px;
+      border-radius: 4px;
+      margin-bottom: 14px;
+      font-size: 15px;
+    }
+    .alert-success {
+      background-color: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .alert-error {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .search-bar input {
+      height: 34px;
+      padding: 4px 10px;
+      border: 1.5px solid #334155;
+      font-size: 14px;
+    }
+    .btn-sm {
+      padding: 6px 14px;
+      font-size: 14px;
+      border: 1px solid #334155;
+      background-color: #e2e8f0;
+      color: #0f172a;
+      cursor: pointer;
+      text-decoration: none;
+      border-radius: 3px;
+    }
+    @media (max-width: 900px) {
+      .layout {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+      }
+      .form-grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="/" style="text-decoration: none; color: inherit;">
+      <h1>QUẢN LÝ TRUNG TÂM SỬA XE</h1>
+    </a>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <a href="/tiep-nhan" class="menu-item active">Tiếp nhận xe</a>
+      <a href="/phieu-sua-chua" class="menu-item">Phiếu sửa chữa</a>
+      <a href="#" class="menu-item">Thanh toán</a>
+      <a href="#" class="menu-item">Thống kê/Báo cáo</a>
+      <a href="#" class="menu-item">Quy định</a>
+      <a href="#" class="menu-item">Quản lý kho</a>
+    </aside>
+
+    <main class="content">
+      <div class="content-header">
+          <style>
+            .back-arrow-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 38px;
+                height: 38px;
+                border-radius: 50%;
+                background-color: #3ab0c8;
+                border: 1.5px solid #1e293b;
+                text-decoration: none;
+                transition: transform 0.15s ease, filter 0.15s ease;
+                flex-shrink: 0;
+            }
+            .back-arrow-btn:hover {
+                transform: translateX(-2px);
+                filter: brightness(0.95);
+            }
+            .back-arrow-btn svg {
+                width: 22px;
+                height: 22px;
+            }
+          </style>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <a href="/" class="back-arrow-btn" title="Quay về trang chủ" aria-label="Quay về trang chủ">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M19 16.5C19 12.6 15.8 10 11.2 10H9.5V6L3 11.5L9.5 17V13H11.2C14.3 13 16.4 14.3 17.5 17.2L19 16.5Z"
+                fill="#f28b8b"
+                stroke="#1e293b"
+                stroke-width="1.3"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </a>
+          <h2 style="font-size: 22px; font-weight: 800; margin: 0;">TIẾP NHẬN XE</h2>
+        </div>
+        <div class="quota-badge">
+<!--          Đã tiếp nhận hôm nay {{ ds_xe|length if ds_xe is defined else 0 }}/30 xe-->
+          Đã tiếp nhận hôm nay {{ so_xe_hom_nay if so_xe_hom_nay is defined else 0 }}/30 xe
+        </div>
+      </div>
+
+      {% if msg is defined and msg %}
+        <div class="alert alert-success">{{ msg }}</div>
+      {% endif %}
+      {% if error is defined and error %}
+        <div class="alert alert-error">{{ error }}</div>
+      {% endif %}
+
+      <div class="panel">
+        <form method="POST" action="/tiep-nhan">
+          <div class="form-grid-4">
+            <div class="field">
+              <label for="ten_khach">Tên khách</label>
+              <input type="text" id="ten_khach" name="ten_khach" required />
+            </div>
+            <div class="field">
+              <label for="bien_so">Biển số</label>
+              <input type="text" id="bien_so" name="bien_so" required />
+            </div>
+            <div class="field">
+              <label for="loai_xe">Loại xe</label>
+              <select id="loai_xe" name="loai_xe">
+                <option value="Xe Máy">Xe Máy</option>
+                <option value="Ô Tô">Ô Tô</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ngay_nhan">Ngày nhận</label>
+              <input type="text" id="ngay_nhan" name="ngay_nhan" value="{{ngay_hien_tai}}" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="mo_ta_loi">Lỗi mô tả</label>
+            <input type="text" id="mo_ta_loi" name="mo_ta_loi" />
+          </div>
+
+          <div class="btn-submit-wrap">
+            <button type="submit" class="btn-primary">Lưu Phiếu</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="section-title">Tiếp nhận xe hôm nay</div>
+
+        <form method="GET" action="/tiep-nhan" class="search-bar">
+          <input
+            type="text"
+            name="bien_so"
+            value="{{ bien_so_tra_cuu if bien_so_tra_cuu is defined else '' }}"
+            placeholder="Đối chiếu biển số..."
+          />
+          <button type="submit" class="btn-sm">Đối chiếu</button>
+          <a href="/tiep-nhan?all=1" class="btn-sm">Tất cả</a>
+        </form>
+<!--Cách 1: Lúc này ra 2 khung (1 khung chứ dữ liệu đối xứng + 1 khung cập nhật trạng thái) --->
+        {% if xe_doi_chieu is defined and xe_doi_chieu %}
+          <div class="alert alert-success">
+            <strong>Đối chiếu:</strong> {{ xe_doi_chieu.bien_so }} — {{ xe_doi_chieu.ten_khach }}
+            ({{ xe_doi_chieu.loai_xe }}) | Trạng thái: <strong>{{ xe_doi_chieu.trang_thai }}</strong>
+          </div>
+        {% endif %}
+
+<!--        Cach 2: ok nma cái cập nhật chỉ hiện ra mới nhất kh hiện hết-->
+<!--        {% if xe_doi_chieu is defined and xe_doi_chieu %}-->
+<!--          <div class="alert alert-success">-->
+<!--            <strong>Đối chiếu:</strong> {{ xe_doi_chieu.bien_so }} — {{ xe_doi_chieu.ten_khach }}-->
+<!--            ({{ xe_doi_chieu.loai_xe }}) | Trạng thái: <strong>{{ xe_doi_chieu.trang_thai }}</strong>-->
+
+<!--            <form method="POST" action="/cap-nhat-trang-thai" style="display: inline-flex; gap: 8px; margin-left: 12px; align-items: center;">-->
+<!--              <input type="hidden" name="bien_so" value="{{ xe_doi_chieu.bien_so }}" />-->
+<!--              <select name="trang_thai" style="height: 30px; padding: 2px 8px;">-->
+<!--                <option value="Đang sửa chữa" {% if xe_doi_chieu.trang_thai == 'Đang sửa chữa' %}selected{% endif %}>Đang sửa chữa</option>-->
+<!--                <option value="Đã hoàn tất - Chờ thanh toán" {% if xe_doi_chieu.trang_thai == 'Đã hoàn tất - Chờ thanh toán' %}selected{% endif %}>Đã hoàn tất - Chờ thanh toán</option>-->
+<!--              </select>-->
+<!--              <button type="submit" class="btn-sm">Cập nhật trạng thái</button>-->
+<!--            </form>-->
+<!--          </div>-->
+<!--        {% endif %}-->
+
+        <!--Cách 1: Lúc này ra 2 khung (1 khung chứ dữ liệu đối xứng + 1 khung cập nhật trạng thái) --->
+<!--          {% if xe_doi_chieu is defined and xe_doi_chieu %}-->
+<!--          <div class="alert alert-success">-->
+<!--            <strong>Đối chiếu:</strong> {{ xe_doi_chieu.bien_so }} — {{ xe_doi_chieu.ten_khach }}-->
+<!--            ({{ xe_doi_chieu.loai_xe }}) | Trạng thái: <strong>{{ xe_doi_chieu.trang_thai }}</strong>-->
+
+<!--            <form method="POST" action="/cap-nhat-trang-thai" style="display: inline-flex; gap: 8px; margin-left: 12px; align-items: center;">-->
+<!--              <input type="hidden" name="bien_so" value="{{ xe_doi_chieu.bien_so }}" />-->
+<!--              <select name="trang_thai" style="height: 30px; padding: 2px 8px;">-->
+<!--                <option value="Đang sửa chữa" {% if xe_doi_chieu.trang_thai == 'Đang sửa chữa' %}selected{% endif %}>Đang sửa chữa</option>-->
+<!--                <option value="Đã hoàn tất - Chờ thanh toán" {% if xe_doi_chieu.trang_thai == 'Đã hoàn tất - Chờ thanh toán' %}selected{% endif %}>Đã hoàn tất - Chờ thanh toán</option>-->
+<!--              </select>-->
+<!--              <button type="submit" class="btn-sm">Cập nhật trạng thái</button>-->
+<!--            </form>-->
+<!--          </div>-->
+<!--        {% endif %}-->
+
+<!--        Cách 3:Kiểu hiện hết để cập nhât -> (đã kiểm tra: không khả thi vì 1 xe làm gì ở tiệm đó hoài, nếu lập phiếu thì cx ghi het loi ra)
+Kiểu trả xe về r họ đến sử thì đc hoặc thông tin họ còn lưu -->
+<!--        {% if bien_so_tra_cuu and ds_xe %}-->
+<!--          {% for xe in ds_xe %}-->
+<!--            <div class="alert alert-success" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">-->
+<!--              <div>-->
+<!--                <strong>#{{ loop.index }} — Đối chiếu:</strong> {{ xe.bien_so }} — {{ xe.ten_khach }}-->
+<!--                ({{ xe.loai_xe }} | {{ xe.ngay_nhan }} | {{ xe.mo_ta_loi }}) |-->
+<!--                Trạng thái: <strong>{{ xe.trang_thai }}</strong>-->
+<!--              </div>-->
+
+<!--              <form method="POST" action="/cap-nhat-trang-thai" style="display: inline-flex; gap: 8px; align-items: center; margin: 0;">-->
+<!--                <input type="hidden" name="id" value="{{ xe.id }}" />-->
+<!--                <input type="hidden" name="bien_so" value="{{ xe.bien_so }}" />-->
+<!--                <select name="trang_thai" style="height: 30px; padding: 2px 8px;">-->
+<!--                  <option value="Đang sửa chữa" {% if xe.trang_thai == 'Đang sửa chữa' %}selected{% endif %}>Đang sửa chữa</option>-->
+<!--                  <option value="Đã hoàn tất - Chờ thanh toán" {% if xe.trang_thai == 'Đã hoàn tất - Chờ thanh toán' %}selected{% endif %}>Đã hoàn tất - Chờ thanh toán</option>-->
+<!--                </select>-->
+<!--                <button type="submit" class="btn-sm">Cập nhật trạng thái</button>-->
+<!--              </form>-->
+<!--            </div>-->
+<!--          {% endfor %}-->
+<!--        {% elif bien_so_tra_cuu %}-->
+<!--          <div class="alert alert-error">-->
+<!--            Không tìm thấy phiếu nào khớp biển số <strong>{{ bien_so_tra_cuu }}</strong>.-->
+<!--          </div>-->
+<!--        {% endif %}-->
+
+
+        <table>
+          <thead>
+            <tr>
+              <th>STT</th>
+              <th>Tên khách</th>
+              <th>Biển số</th>
+              <th>Loại xe</th>
+              <th>Ngày nhận</th>
+              <th>Mô tả</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if ds_xe is defined and ds_xe %}
+              {% for xe in ds_xe %}
+                <tr>
+                  <td>{{ loop.index }}</td>
+                  <td>{{ xe.ten_khach }}</td>
+                  <td>{{ xe.bien_so }}</td>
+                  <td>{{ xe.loai_xe }}</td>
+                  <td>{{ xe.ngay_nhan }}</td>
+                  <td>{{ xe.mo_ta_loi }}</td>
+                  <td>{{ xe.trang_thai }}</td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="7" style="text-align: center; color: #64748b;">Chưa có xe nào được tiếp nhận.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

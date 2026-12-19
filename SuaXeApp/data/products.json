@@ -1,0 +1,112 @@
+[
+  {
+    "id": 1,
+    "cate_id": 1,
+    "hang_muc": "Thay dầu nhớt",
+    "ten_linh_kien": "Dầu nhớt Castrol",
+    "don_gia": 500.000,
+    "so_luong_ton_kho": 10
+  },
+
+  {
+    "id": 2,
+    "cate_id": 2,
+    "hang_muc": "Thay má phanh",
+    "ten_linh_kien": "Má phanh trước",
+    "don_gia": 350.000,
+    "so_luong_ton_kho": 10
+  },
+
+  {
+    "id": 3,
+    "cate_id": 3,
+    "hang_muc": "Thay bugi",
+    "ten_linh_kien": "Bugi Denso",
+    "don_gia": 200.000,
+    "so_luong_ton_kho": 15
+  },
+
+  {
+    "id": 4,
+    "cate_id": 4,
+    "hang_muc": "Thay lọc gió",
+    "ten_linh_kien": "Lọc gió động cơ",
+    "don_gia": 180.000,
+    "so_luong_ton_kho": 4
+  },
+
+
+  {
+    "id": 5,
+    "cate_id": 1,
+    "hang_muc": "Thay dầu nhớt",
+    "ten_linh_kien": "Dầu nhớt motul",
+    "don_gia": 420.000,
+    "so_luong_ton_kho": 12
+  },
+
+  {
+    "id": 6,
+    "cate_id": 1,
+    "hang_muc": "Thay dầu nhớt",
+    "ten_linh_kien": "Dầu nhớt phổ thông (tiết kiệm)",
+    "don_gia": 280.000,
+    "so_luong_ton_kho": 20
+  },
+
+  {
+    "id": 7,
+    "cate_id": 2,
+    "hang_muc": "Thay má phanh",
+    "ten_linh_kien": "Má phanh Elig",
+    "don_gia": 290.000,
+    "so_luong_ton_kho": 10
+  },
+
+  {
+    "id": 8,
+    "cate_id": 2,
+    "hang_muc": "Thay má phanh",
+    "ten_linh_kien": "Má phanh tiêu chuẩn",
+    "don_gia": 200.000,
+    "so_luong_ton_kho": 15
+  },
+
+  {
+    "id": 9,
+    "cate_id": 3,
+    "hang_muc": "Thay bugi",
+    "ten_linh_kien": "Bugi NGK",
+    "don_gia": 170.000,
+    "so_luong_ton_kho": 16
+  },
+
+  {
+    "id": 10,
+    "cate_id": 3,
+    "hang_muc": "Thay bugi",
+    "ten_linh_kien": "Bugi tiêu chuẩn",
+    "don_gia": 120.000,
+    "so_luong_ton_kho": 5
+  },
+
+  {
+    "id": 11,
+    "cate_id": 4,
+    "hang_muc": "Thay lọc gió",
+    "ten_linh_kien": "Lọc gió thay thế OEM",
+    "don_gia": 140.000,
+    "so_luong_ton_kho": 2
+  },
+  {
+    "id": 12,
+    "cate_id": 4,
+    "hang_muc": "Thay lọc gió",
+    "ten_linh_kien": "Lọc gió kinh tế",
+    "don_gia": 100.000,
+    "so_luong_ton_kho": 3
+  }
+]
+
+
+

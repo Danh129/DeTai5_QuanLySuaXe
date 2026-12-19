@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phiếu Sửa Chữa - Quản Lý Trung Tâm Sửa Xe</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #eef3f8;
+      margin: 0;
+      color: #1e293b;
+      font-family: Arial, sans-serif;
+    }
+
+    /*CSS Kính lúp*/
+    .btn-search-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      background-color: #1d5cff;
+      border: 1.5px solid #1e293b;
+      border-radius: 3px;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .btn-search-icon:hover {
+      background-color: #1549d6;
+    }
+    .btn-search-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .topbar {
+      background-color: #dce8f2;
+      padding: 14px 24px;
+      border-bottom: 1px solid #cbd5e1;
+      text-align: center;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 3px;
+      color: #0b3b2e;
+      font-weight: 700;
+    }
+    .layout {
+      display: flex;
+      min-height: calc(100vh - 55px);
+    }
+    .sidebar {
+      width: 210px;
+      background-color: #ffffff;
+      padding: 18px 12px;
+      border-right: 1px solid #e2e8f0;
+      flex-shrink: 0;
+    }
+    .menu-item {
+      display: block;
+      padding: 10px 14px;
+      margin-bottom: 6px;
+      border-radius: 6px;
+      color: #1e293b;
+      text-decoration: none;
+      font-size: 16px;
+    }
+    .menu-item.active {
+      background-color: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+    .menu-item:hover {
+      background-color: #f1f5f9;
+    }
+    .content {
+      flex: 1;
+      padding: 20px 28px;
+    }
+    .content-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .back-arrow-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background-color: #3ab0c8;
+      border: 1.5px solid #1e293b;
+      text-decoration: none;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      flex-shrink: 0;
+    }
+    .back-arrow-btn:hover {
+      transform: translateX(-2px);
+      filter: brightness(0.95);
+    }
+    .back-arrow-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+    .panel {
+      background-color: #ffffff;
+      padding: 18px 22px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    /*khung thông tin khách*/
+    .vehicle-panel {
+      background-color: #7c9a92;
+      color: #ffffff;
+      padding: 16px 22px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      font-size: 18px;
+    }
+    .vehicle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px 20px;
+      font-size: 18px;
+    }
+    .vehicle-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 20px;
+      margin-top: 12px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-box input,
+    .status-row select,
+    .table-clean input,
+    .table-clean select {
+      height: 36px;
+      padding: 4px 10px;
+      font-size: 14px;
+      border: 1.5px solid #334155;
+      background-color: #ffffff;
+      color: #0f172a;
+      border-radius: 3px;
+    }
+    .table-clean {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+    .table-clean thead th {
+      background-color: #94a3b8;
+      color: #0f172a;
+      font-weight: 600;
+      padding: 10px 10px;
+      text-align: center;
+      border: 1px solid #cbd5e1;
+    }
+    .table-clean tbody td {
+      background-color: #f8fafc;
+      padding: 8px 10px;
+      text-align: center;
+      border: 1px solid #cbd5e1;
+    }
+    .total-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 24px;
+      padding: 12px 16px;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-top: none;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .action-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      padding: 14px 16px;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-top: none;
+    }
+    .btn-act {
+      height: 38px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #ffffff;
+      border: 1.5px solid #1e293b;
+      border-radius: 3px;
+      cursor: pointer;
+      padding: 0 10px;
+    }
+    .btn-green { background-color: #16a34a; }
+    .btn-green:hover { background-color: #15803d; }
+    .btn-blue { background-color: #2563eb; }
+    .btn-blue:hover { background-color: #1d4ed8; }
+    .btn-cyan { background-color: #0891b2; }
+    .btn-cyan:hover { background-color: #0e7490; }
+    .btn-red { background-color: #dc2626; }
+    .btn-red:hover { background-color: #b91c1c; }
+    .btn-sm {
+      height: 36px;
+      padding: 0 14px;
+      font-size: 14px;
+      border: 1px solid #334155;
+      background-color: #e2e8f0;
+      color: #0f172a;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+    .status-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .alert {
+      padding: 10px 14px;
+      border-radius: 4px;
+      margin-bottom: 14px;
+      font-size: 15px;
+    }
+    .alert-success {
+      background-color: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .alert-error {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+      }
+      .vehicle-grid;
+      .action-bar {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <a href="/" style="text-decoration: none; color: inherit;">
+      <h1>QUẢN LÝ TRUNG TÂM SỬA XE</h1>
+    </a>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <a href="/tiep-nhan" class="menu-item">Tiếp nhận xe</a>
+      <a href="/phieu-sua-chua" class="menu-item active">Phiếu sửa chữa</a>
+      <a href="#" class="menu-item">Thanh toán</a>
+      <a href="#" class="menu-item">Thống kê/Báo cáo</a>
+      <a href="#" class="menu-item">Quy định</a>
+      <a href="#" class="menu-item">Quản lý kho</a>
+    </aside>
+
+    <main class="content">
+      <div class="content-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <a href="/" class="back-arrow-btn" title="Quay về trang chủ" aria-label="Quay về trang chủ">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M19 16.5C19 12.6 15.8 10 11.2 10H9.5V6L3 11.5L9.5 17V13H11.2C14.3 13 16.4 14.3 17.5 17.2L19 16.5Z"
+                fill="#f28b8b"
+                stroke="#1e293b"
+                stroke-width="1.3"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </a>
+          <h2 style="font-size: 22px; font-weight: 800; margin: 0;">LẬP PHIẾU SỬA CHỮA</h2>
+        </div>
+
+<!--          Xử lí ô Tra Cứu-->
+        <form method="GET" action="/phieu-sua-chua" class="search-box">
+          <input
+            type="text"
+            id="txtTraCuuBienSo"
+            name="bien_so"
+            value="{{ bien_so if bien_so is defined else '' }}"
+            placeholder="Tra cứu biển số..."
+          />
+          <button type="submit" class="btn-search-icon" title="Tra cứu biển số" aria-label="Tra cứu biển số">
+              <svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="11" cy="11" r="6.5" stroke="#ffffff" stroke-width="2.4" />
+                  <line x1="16" y1="16" x2="21" y2="21" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+              </svg>
+          </button>
+        </form>
+      </div>
+
+      {% if msg is defined and msg %}
+        <div class="alert alert-success">{{ msg }}</div>
+      {% endif %}
+      {% if error is defined and error %}
+        <div class="alert alert-error">{{ error }}</div>
+      {% endif %}
+
+      <div class="vehicle-panel">
+        <div class="vehicle-grid">
+          <div>Loại xe: <strong>{{ xe_info.loai_xe if xe_info else '' }}</strong></div>
+          <div>Chủ xe: <strong>{{ xe_info.ten_khach if xe_info else '' }}</strong></div>
+          <div>Lỗi mô tả: <strong>{{ xe_info.mo_ta_loi if xe_info else '' }}</strong></div>
+        </div>
+        <div class="vehicle-grid-2">
+          <div>Biển số: <strong>{{ xe_info.bien_so if xe_info else '' }}</strong></div>
+          <div>Ngày nhận: <strong>{{ xe_info.ngay_nhan if xe_info else '' }}</strong></div>
+        </div>
+      </div>
+
+      <form method="POST" action="/phieu-sua-chua" id="formSuaChua">
+        <input
+          type="hidden"
+          name="phieu_tiep_nhan_id"
+          value="{{ xe_info.id if xe_info else '' }}"
+        />
+        <div class="panel">
+          <table class="table-clean" id="dgvChiTietSuaChua">
+            <thead>
+              <tr>
+                <th style="width: 6%;">STT</th>
+                <th style="width: 22%;">Hạng mục</th>
+                <th style="width: 15%;">Đơn giá</th>
+                <th style="width: 22%;">Linh kiện</th>
+                <th style="width: 10%;">Tồn kho</th>
+                <th style="width: 10%;">Số lượng</th>
+                <th style="width: 15%;">Chi phí</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyChiTiet"></tbody>
+          </table>
+
+          <div class="total-bar">
+            <span>Tổng cộng:</span>
+            <span id="lblTongCong">0</span>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" id="btnThemDong" class="btn-act btn-green">+ Thêm dòng</button>
+            <button type="submit" id="btnTinhTien" name="action" value="tinh_tien" class="btn-act btn-blue">Tính tiền</button>
+            <button type="submit" id="btnLuuPhieu" name="action" value="luu_phieu" class="btn-act btn-blue">Lưu phiếu</button>
+            <button type="button" id="btnDieuChinhGia" class="btn-act btn-cyan">Điều chỉnh giá</button>
+            <button type="button" id="btnHuyDon" class="btn-act btn-red">- Hủy đơn</button>
+          </div>
+        </div>
+      </form>
+
+
+      {% if ds_phieu_sua_chua is defined and ds_phieu_sua_chua %}
+        <div class="panel">
+          <div class="status-title">Danh sách phiếu sửa chữa đã lập ({{ bien_so }})</div>
+          <table class="table-clean">
+            <thead>
+              <tr>
+                <th>Mã phiếu</th>
+                <th>Biển số</th>
+                <th>Khách hàng</th>
+                <th>Ngày lập</th>
+                <th>Tổng tiền</th>
+                <th>Trạng thái xe</th>
+                <th>Cập nhật trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for psc in ds_phieu_sua_chua %}
+                <tr>
+                  <td>#{{ psc.id }}</td>
+                  <td>{{ psc.bien_so }}</td>
+                  <td>{{ xe_info.ten_khach if xe_info else '' }}</td>
+                  <td>{{ psc.ngay_lap }}</td>
+                  <td>{{ psc.tong_tien }}</td>
+                  <td><strong>{{ xe_info.trang_thai if xe_info else '' }}</strong></td>
+                  <td>
+                    <form method="POST" action="/cap-nhat-trang-thai" style="display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center;">
+                      <input type="hidden" name="id" value="{{ psc.phieu_tiep_nhan_id }}" />
+<!--                      Them cap nhat trang thai cho 2 bang-->
+                      <input type="hidden" name="phieu_sua_chua_id" value="{{ psc.id }}" />
+                      <input type="hidden" name="bien_so" value="{{ psc.bien_so }}" />
+                      <input type="hidden" name="nguon" value="suachua" />
+                      <select name="trang_thai" style="height: 32px; padding: 2px 6px;">
+                        <option value="Đang sửa chữa" {% if xe_info and xe_info.trang_thai == 'Đang sửa chữa' %}selected{% endif %}>Đang sửa chữa</option>
+                        <option value="Đã sửa xong - Chờ thanh toán" {% if xe_info and xe_info.trang_thai == 'Đã sửa xong - Chờ thanh toán' %}selected{% endif %}>Đã sửa xong - Chờ thanh toán</option>
+                      </select>
+                      <button type="submit" name="hanh_dong" value="cap_nhat" class="btn-sm">Cập nhật</button>
+                      <button type="submit" name="hanh_dong" value="gui_thong_bao" class="btn-act btn-green" style="height: 32px; padding: 0 10px; font-size: 13px;">
+                        Gửi thông báo
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+
+    </main>
+  </div>
+<script>
+  window.PRODUCTS = [
+    { id: 1, cate_id: 1, hang_muc: "Thay dầu nhớt", ten_linh_kien: "Dầu nhớt Castrol", don_gia: 500000, so_luong_ton_kho: 10 },
+    { id: 5, cate_id: 1, hang_muc: "Thay dầu nhớt", ten_linh_kien: "Dầu nhớt motul", don_gia: 420000, so_luong_ton_kho: 12 },
+    { id: 6, cate_id: 1, hang_muc: "Thay dầu nhớt", ten_linh_kien: "Dầu nhớt phổ thông (tiết kiệm)", don_gia: 280000, so_luong_ton_kho: 20 },
+    { id: 2, cate_id: 2, hang_muc: "Thay má phanh", ten_linh_kien: "Má phanh trước", don_gia: 350000, so_luong_ton_kho: 10 },
+    { id: 7, cate_id: 2, hang_muc: "Thay má phanh", ten_linh_kien: "Má phanh Elig", don_gia: 290000, so_luong_ton_kho: 10 },
+    { id: 8, cate_id: 2, hang_muc: "Thay má phanh", ten_linh_kien: "Má phanh tiêu chuẩn", don_gia: 200000, so_luong_ton_kho: 15 },
+    { id: 3, cate_id: 3, hang_muc: "Thay bugi", ten_linh_kien: "Bugi Denso", don_gia: 200000, so_luong_ton_kho: 15 },
+    { id: 9, cate_id: 3, hang_muc: "Thay bugi", ten_linh_kien: "Bugi NGK", don_gia: 170000, so_luong_ton_kho: 16 },
+    { id: 10, cate_id: 3, hang_muc: "Thay bugi", ten_linh_kien: "Bugi tiêu chuẩn", don_gia: 120000, so_luong_ton_kho: 5 },
+    { id: 4, cate_id: 4, hang_muc: "Thay lọc gió", ten_linh_kien: "Lọc gió động cơ", don_gia: 180000, so_luong_ton_kho: 4 },
+    { id: 11, cate_id: 4, hang_muc: "Thay lọc gió", ten_linh_kien: "Lọc gió thay thế OEM", don_gia: 140000, so_luong_ton_kho: 2 },
+    { id: 12, cate_id: 4, hang_muc: "Thay lọc gió", ten_linh_kien: "Lọc gió kinh tế", don_gia: 100000, so_luong_ton_kho: 3 }
+  ];
+</script>
+<script src="{{ url_for('static', filename='js/suachua.js') }}"></script>
+</body>
+</html>
