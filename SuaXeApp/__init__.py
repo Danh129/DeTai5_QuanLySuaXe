@@ -1,7 +1,10 @@
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
+from SuaXeApp import utils
 
 app = Flask(__name__)
+
+app.jinja_env.filters["vnd"] = utils.format_vnd
 
 app.secret_key = "sua-xe-secret-key-2026"
 

@@ -6,8 +6,11 @@ import re
 def today_str() -> str:
     return date.today().strftime("%d/%m/%Y")
 
-def format_vnd(amount: int) -> str:
-    return f"{amount:,}".replace(",", ".") + " Đ"
+def format_vnd(amount) -> str:
+    if amount is None:
+        return "0 Đ"
+    value = int(round(float(amount)))
+    return f"{value:,}".replace(",", ".") + " Đ"
 
 def is_valid_license_plate(plate: str) -> bool:
     cleaned = plate.strip().upper()

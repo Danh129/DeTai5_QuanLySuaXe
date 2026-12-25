@@ -97,7 +97,8 @@ def load_phieu_sua_chua_by_bien_so(session, bien_so: str):
         .all()
     )
 
-def luu_phieu_sua_chua(session, phieu_tiep_nhan_id: int, bien_so: str, ngay_lap: str, ds_chi_tiet: list):
+def luu_phieu_sua_chua(session, phieu_tiep_nhan_id: int,
+                       bien_so: str, ngay_lap: str, ds_chi_tiet: list, ghi_chu: str =""):
     tong_tien = 0
     items_to_save = []
 
@@ -115,18 +116,27 @@ def luu_phieu_sua_chua(session, phieu_tiep_nhan_id: int, bien_so: str, ngay_lap:
 
             thanh_tien = lk.don_gia * so_luong
             tong_tien += thanh_tien
-            items_to_save.append((lk, so_luong, thanh_tien))
 
+            raw_tc = item.get("tien_cong", 0)
+            try:
+                tien_cong = max(0.0, float(raw_tc)) if str(raw_tc).strip() != "" else 0.0
+            except (TypeError, ValueError):
+                tien_cong = 0.0
+
+            items_to_save.append((lk, so_luong, thanh_tien, tien_cong))
+
+        ghi_chu_clean = (ghi_chu or "").strip() or None
         psc = PhieuSuaChua(
             phieu_tiep_nhan_id=phieu_tiep_nhan_id,
             bien_so=bien_so,
             ngay_lap=ngay_lap,
             tong_tien=tong_tien,
+            ghi_chu=ghi_chu_clean,
         )
         session.add(psc)
         session.flush()
 
-        for lk, so_luong, thanh_tien in items_to_save:
+        for lk, so_luong, thanh_tien, tien_cong in items_to_save:
             ct = ChiTietPhieuSua(
                 phieu_sua_chua_id=psc.id,
                 linh_kien_id=lk.id,
@@ -135,6 +145,7 @@ def luu_phieu_sua_chua(session, phieu_tiep_nhan_id: int, bien_so: str, ngay_lap:
                 don_gia=lk.don_gia,
                 so_luong=so_luong,
                 thanh_tien=thanh_tien,
+                tien_cong=tien_cong,
             )
             lk.so_luong_ton_kho -= so_luong
             session.add(ct)

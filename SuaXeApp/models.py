@@ -33,7 +33,6 @@ class Product(Base):
     )  # Khóa ngoại liên kết tới bảng category
 
 class PhieuTiepNhan(Base):
-    """Bảng lưu phiếu tiếp nhận xe & đối chiếu biển số / trạng thái."""
 
     __tablename__ = "phieu_tiep_nhan"  # Tên bảng trên MySQL
     id = Column(Integer, primary_key=True, autoincrement=True)
@@ -125,6 +124,7 @@ class PhieuSuaChua(Base):
     bien_so = Column(String(30), nullable=False, index=True)
     ngay_lap = Column(String(20), nullable=False)
     tong_tien = Column(Float, nullable=False, default=0)
+    ghi_chu = Column(Text, nullable=True)
     trang_thai = Column(
         String(100), nullable=False, default="Đang sửa chữa"
     )
@@ -142,13 +142,27 @@ class ChiTietPhieuSua(Base):
     ten_linh_kien = Column(String(150), nullable=False)
     don_gia = Column(Float, nullable=False)
     so_luong = Column(Integer, nullable=False)
+    tien_cong = Column(Float, nullable=False, default=0)
     thanh_tien = Column(Float, nullable=False)
 
+
+class ChiTietLinhKien(Base):
+    __tablename__ = "chi_tiet_linh_kien"
+
+    phieu_sua_chua_id = Column(Integer, ForeignKey("phieu_sua_chua.id"), nullable=False)
+    linh_kien_id = Column(Integer, ForeignKey("linh_kien.id"), nullable=False)
+    so_luong = Column(Integer, nullable=False, default=1)
+    don_gia_tai_luc_lap_phieu = Column(Float, nullable=False, default=0)
+    thanh_tien = Column(Float, nullable=False, default=0)
+
+    # Quan hệ (tùy chọn để dễ query ở trang Thanh toán)
+    phieu_sua_chua = relationship("PhieuSuaChua", backref="chi_tiet_linh_kien")
+    linh_kien = relationship("LinhKien", backref="chi_tiet_linh_kien")
 
 
 if __name__ == "__main__":
     # Mở ngữ cảnh ứng dụng Flask để gọi db.create_all() và seed_data()
     with app.app_context():
-        db.create_all()  # Tạo các bảng category, product, phieu_tiep_nhan trên MySQL
-        seed_data()      # Nạp dữ liệu từ cates.json và products.json
-        print("Đã tạo bảng và nạp dữ liệu từ products.json thành công!")
+        db.create_all()  # Tạo các bảng trên MySQL
+        seed_data()      # Nạp dữ liệu
+        print("Đã tạo bảng và nạp dữ liệu thành công")

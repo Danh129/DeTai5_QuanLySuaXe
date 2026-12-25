@@ -1,9 +1,13 @@
 from datetime import datetime
 from flask import render_template, request, redirect, url_for
 from sqlalchemy.util import ellipses_string
+from SuaXeApp import utils
+
 
 from SuaXeApp import app, db, dao
 from SuaXeApp.models import PhieuTiepNhan, seed_data
+
+app.jinja_env.filters["vnd"] = utils.format_vnd
 
 @app.route("/")
 def index():
@@ -109,6 +113,8 @@ def phieu_sua_chua():
         phieu_tiep_nhan_id = request.form.get("phieu_tiep_nhan_id", "").strip()
         linh_kien_id = request.form.getlist("linh_kien_id[]")
         so_luong = request.form.getlist("so_luong[]")
+        tien_cong = request.form.getlist("tien_cong[]")
+        ghi_chu = request.form.get("ghi_chu", "").strip()
 
         xe_ob = (
             db.session.query(PhieuTiepNhan)
@@ -122,9 +128,19 @@ def phieu_sua_chua():
             error = "Không tìm thấy thông tin xe trong danh sách tiếp nhận"
         else:
             ds_chi_tiet = []
-            for lk_id, sl in zip(linh_kien_id, so_luong):
+            for i, (lk_id, sl) in enumerate(zip(linh_kien_id, so_luong)):
                 if lk_id and sl and str(sl).strip().isdigit() and int(sl) > 0:
-                    ds_chi_tiet.append({"linh_kien_id": int(lk_id), "so_luong": int(sl)})
+                    tc_raw = tien_cong[i] if i < len(tien_cong) else 0
+                    try:
+                        tc_val = max(0.0, float(tc_raw)) if str(tc_raw).strip() != "" else 0.0
+                    except (TypeError, ValueError):
+                        tc_val = 0.0
+
+                    ds_chi_tiet.append({
+                        "linh_kien_id": int(lk_id),
+                        "so_luong": int(sl),
+                        "tien_cong": tc_val,
+                    })
 
             if not ds_chi_tiet:
                 error = "Vui lòng chọn ít nhất 1 hạng mục/linh kiện sửa chữa."
@@ -135,6 +151,7 @@ def phieu_sua_chua():
                                                         xe_ob.bien_so,
                                                         ngay_lap,
                                                         ds_chi_tiet,
+                                                        ghi_chu=ghi_chu,
                 )
                 if ok:
                     return redirect(
@@ -165,7 +182,7 @@ def phieu_sua_chua():
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
-        seed_data()
+        # seed_data()
     app.run(debug=True)
 
 

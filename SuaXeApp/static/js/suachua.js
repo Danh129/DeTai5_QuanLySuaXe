@@ -116,6 +116,7 @@ function themDong(data = {}) {
 
   const sttMoi = tbody.querySelectorAll("tr").length + 1;
   const soLuongInit = data.so_luong ?? 1;
+  const tienCongInit = data.tien_cong ?? "";
 
   const tr = document.createElement("tr");
   tr.innerHTML = `
@@ -151,6 +152,22 @@ function themDong(data = {}) {
         style="width: 100%; text-align: center;"
       />
     </td>
+    
+
+    <td>
+      <input
+        type="number"
+        name="tien_cong[]"
+        class="inp-tien-cong"
+        value="${tienCongInit}"
+        min="0"
+        step="1000"
+        placeholder="VNĐ"
+        style="width: 100%; min-width: 110px; text-align: right;"
+      />
+    </td>
+    
+
     <td>
       <span class="col-chi-phi">0 Đ</span>
       <input type="hidden" name="chi_phi[]" class="inp-chi-phi" value="0" />
@@ -184,6 +201,18 @@ function themDong(data = {}) {
   tbody.appendChild(tr);
   capNhatSTT();
   capNhatDong(tr, false);
+
+
+  const inpTienCong = tr.querySelector(".inp-tien-cong");
+  if (inpTienCong) {
+    inpTienCong.disabled = false;
+    inpTienCong.readOnly = false;
+    inpTienCong.addEventListener("input", () => {
+    if (inpTienCong.value !== "" && Number(inpTienCong.value) < 0) {
+      inpTienCong.value = 0;
+    }
+  });
+}
 }
 
 //Bắt sự kiện thêm dòng
@@ -220,13 +249,16 @@ if (btnHuyDon && tbody) {
   btnHuyDon.addEventListener("click", () => {
     tbody.innerHTML = "";
     if (typeof themDong === "function") {
-      themDong({ so_luong: 1 });
+      themDong({ so_luong: 1, tien_cong: "" });
     }
     if (typeof tinhTongTien === "function") {
       tinhTongTien();
     } else if (lblTongCong) {
       lblTongCong.textContent = "0 Đ";
     }
+
+    const txtGhiChu = document.getElementById("txtGhiChu");
+    if (txtGhiChu) txtGhiChu.value = "";
 
     hienThiThongBaoHuyDon("Hủy lập phiếu sửa chữa thành công");
   });

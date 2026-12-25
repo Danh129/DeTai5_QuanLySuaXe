@@ -161,8 +161,16 @@
       color: #0f172a;
       border-radius: 3px;
     }
+    .table-clean td form {
+      max-width: 100%;
+    }
+    .table-clean td select {
+      max-width: 190px;
+      width: 100%;
+    }
     .table-clean {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
       font-size: 15px;
     }
@@ -257,6 +265,7 @@
       border: 1px solid #fca5a5;
     }
 
+
     @media (max-width: 900px) {
       .layout {
         flex-direction: column;
@@ -269,6 +278,7 @@
         grid-template-columns: repeat(3, 1fr);
       }
     }
+
 
 
   </style>
@@ -361,7 +371,8 @@
                 <th style="width: 22%;">Linh kiện</th>
                 <th style="width: 10%;">Tồn kho</th>
                 <th style="width: 10%;">Số lượng</th>
-                <th style="width: 15%;">Chi phí</th>
+                <th style="width: 14%;">Tiền công</th>
+                <th style="width: 16%;">Chi phí</th>
               </tr>
             </thead>
             <tbody id="tbodyChiTiet"></tbody>
@@ -371,6 +382,17 @@
             <span>Tổng cộng:</span>
             <span id="lblTongCong">0</span>
           </div>
+
+          <div style="padding: 12px 16px; background-color: #ffffff; border: 1px solid #cbd5e1; border-top: none;">
+          <label for="txtGhiChu" style="display: block; font-size: 15px; font-weight: 600; margin-bottom: 6px;">Ghi chú phiếu sửa chữa:</label>
+          <textarea
+            id="txtGhiChu"
+            name="ghi_chu"
+            rows="2"
+            placeholder="Nhập ghi chú thêm về tình trạng xe, yêu cầu khách hàng hoặc các lưu ý khi sửa..."
+            style="width: 100%; padding: 8px 10px; font-size: 14px; border: 1.5px solid #334155; border-radius: 3px; resize: vertical;"
+          ></textarea>
+        </div>
 
           <div class="action-bar">
             <button type="button" id="btnThemDong" class="btn-act btn-green">+ Thêm dòng</button>
@@ -389,13 +411,13 @@
           <table class="table-clean">
             <thead>
               <tr>
-                <th>Mã phiếu</th>
-                <th>Biển số</th>
-                <th>Khách hàng</th>
-                <th>Ngày lập</th>
-                <th>Tổng tiền</th>
-                <th>Trạng thái xe</th>
-                <th>Cập nhật trạng thái</th>
+                <th style="width: 8%;">Mã phiếu</th>
+                <th style="width: 12%;">Biển số</th>
+                <th style="width: 15%;">Khách hàng</th>
+                <th style="width: 11%;">Ngày lập</th>
+                <th style="width: 10%;">Tổng tiền</th>
+                <th style="width: 16%;">Trạng thái xe</th>
+                <th style="width: 28%;">Cập nhật trạng thái</th>
               </tr>
             </thead>
             <tbody>
@@ -405,7 +427,7 @@
                   <td>{{ psc.bien_so }}</td>
                   <td>{{ xe_info.ten_khach if xe_info else '' }}</td>
                   <td>{{ psc.ngay_lap }}</td>
-                  <td>{{ psc.tong_tien }}</td>
+                  <td>{{ psc.tong_tien | vnd }}</td>
                   <td><strong>{{ xe_info.trang_thai if xe_info else '' }}</strong></td>
                   <td>
                     <form method="POST" action="/cap-nhat-trang-thai" style="display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center;">
@@ -450,6 +472,6 @@
     { id: 12, cate_id: 4, hang_muc: "Thay lọc gió", ten_linh_kien: "Lọc gió kinh tế", don_gia: 100000, so_luong_ton_kho: 3 }
   ];
 </script>
-<script src="{{ url_for('static', filename='js/suachua.js') }}"></script>
+<script src="{{ url_for('static', filename='js/suachua.js') }}?v=3"></script>
 </body>
 </html>
