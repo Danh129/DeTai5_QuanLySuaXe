@@ -1,5 +1,3 @@
-# Format tiền, kiểm tra biển số, ngày giờ
-
 from datetime import date
 import re
 

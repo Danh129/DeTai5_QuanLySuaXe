@@ -457,20 +457,21 @@
     </main>
   </div>
 <script>
-  window.PRODUCTS = [
-    { id: 1, cate_id: 1, hang_muc: "Thay dầu nhớt", ten_linh_kien: "Dầu nhớt Castrol", don_gia: 500000, so_luong_ton_kho: 10 },
-    { id: 5, cate_id: 1, hang_muc: "Thay dầu nhớt", ten_linh_kien: "Dầu nhớt motul", don_gia: 420000, so_luong_ton_kho: 12 },
-    { id: 6, cate_id: 1, hang_muc: "Thay dầu nhớt", ten_linh_kien: "Dầu nhớt phổ thông (tiết kiệm)", don_gia: 280000, so_luong_ton_kho: 20 },
-    { id: 2, cate_id: 2, hang_muc: "Thay má phanh", ten_linh_kien: "Má phanh trước", don_gia: 350000, so_luong_ton_kho: 10 },
-    { id: 7, cate_id: 2, hang_muc: "Thay má phanh", ten_linh_kien: "Má phanh Elig", don_gia: 290000, so_luong_ton_kho: 10 },
-    { id: 8, cate_id: 2, hang_muc: "Thay má phanh", ten_linh_kien: "Má phanh tiêu chuẩn", don_gia: 200000, so_luong_ton_kho: 15 },
-    { id: 3, cate_id: 3, hang_muc: "Thay bugi", ten_linh_kien: "Bugi Denso", don_gia: 200000, so_luong_ton_kho: 15 },
-    { id: 9, cate_id: 3, hang_muc: "Thay bugi", ten_linh_kien: "Bugi NGK", don_gia: 170000, so_luong_ton_kho: 16 },
-    { id: 10, cate_id: 3, hang_muc: "Thay bugi", ten_linh_kien: "Bugi tiêu chuẩn", don_gia: 120000, so_luong_ton_kho: 5 },
-    { id: 4, cate_id: 4, hang_muc: "Thay lọc gió", ten_linh_kien: "Lọc gió động cơ", don_gia: 180000, so_luong_ton_kho: 4 },
-    { id: 11, cate_id: 4, hang_muc: "Thay lọc gió", ten_linh_kien: "Lọc gió thay thế OEM", don_gia: 140000, so_luong_ton_kho: 2 },
-    { id: 12, cate_id: 4, hang_muc: "Thay lọc gió", ten_linh_kien: "Lọc gió kinh tế", don_gia: 100000, so_luong_ton_kho: 3 }
-  ];
+window.PRODUCTS = {{ (ds_linh_kien or []) | tojson }};
+  // window.PRODUCTS = [
+  //   { id: 1, cate_id: 1, hang_muc: "Thay dầu nhớt", ten_linh_kien: "Dầu nhớt Castrol", don_gia: 500000, so_luong_ton_kho: 10 },
+  //   { id: 5, cate_id: 1, hang_muc: "Thay dầu nhớt", ten_linh_kien: "Dầu nhớt motul", don_gia: 420000, so_luong_ton_kho: 12 },
+  //   { id: 6, cate_id: 1, hang_muc: "Thay dầu nhớt", ten_linh_kien: "Dầu nhớt phổ thông (tiết kiệm)", don_gia: 280000, so_luong_ton_kho: 20 },
+  //   { id: 2, cate_id: 2, hang_muc: "Thay má phanh", ten_linh_kien: "Má phanh trước", don_gia: 350000, so_luong_ton_kho: 10 },
+  //   { id: 7, cate_id: 2, hang_muc: "Thay má phanh", ten_linh_kien: "Má phanh Elig", don_gia: 290000, so_luong_ton_kho: 10 },
+  //   { id: 8, cate_id: 2, hang_muc: "Thay má phanh", ten_linh_kien: "Má phanh tiêu chuẩn", don_gia: 200000, so_luong_ton_kho: 15 },
+  //   { id: 3, cate_id: 3, hang_muc: "Thay bugi", ten_linh_kien: "Bugi Denso", don_gia: 200000, so_luong_ton_kho: 15 },
+  //   { id: 9, cate_id: 3, hang_muc: "Thay bugi", ten_linh_kien: "Bugi NGK", don_gia: 170000, so_luong_ton_kho: 16 },
+  //   { id: 10, cate_id: 3, hang_muc: "Thay bugi", ten_linh_kien: "Bugi tiêu chuẩn", don_gia: 120000, so_luong_ton_kho: 5 },
+  //   { id: 4, cate_id: 4, hang_muc: "Thay lọc gió", ten_linh_kien: "Lọc gió động cơ", don_gia: 180000, so_luong_ton_kho: 4 },
+  //   { id: 11, cate_id: 4, hang_muc: "Thay lọc gió", ten_linh_kien: "Lọc gió thay thế OEM", don_gia: 140000, so_luong_ton_kho: 2 },
+  //   { id: 12, cate_id: 4, hang_muc: "Thay lọc gió", ten_linh_kien: "Lọc gió kinh tế", don_gia: 100000, so_luong_ton_kho: 3 }
+  // ];
 </script>
 <script src="{{ url_for('static', filename='js/suachua.js') }}?v=3"></script>
 </body>

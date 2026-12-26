@@ -317,76 +317,13 @@
           <button type="submit" class="btn-sm">Đối chiếu</button>
           <a href="/tiep-nhan?all=1" class="btn-sm">Tất cả</a>
         </form>
-<!--Cách 1: Lúc này ra 2 khung (1 khung chứ dữ liệu đối xứng + 1 khung cập nhật trạng thái) --->
+
         {% if xe_doi_chieu is defined and xe_doi_chieu %}
           <div class="alert alert-success">
             <strong>Đối chiếu:</strong> {{ xe_doi_chieu.bien_so }} — {{ xe_doi_chieu.ten_khach }}
             ({{ xe_doi_chieu.loai_xe }}) | Trạng thái: <strong>{{ xe_doi_chieu.trang_thai }}</strong>
           </div>
         {% endif %}
-
-<!--        Cach 2: ok nma cái cập nhật chỉ hiện ra mới nhất kh hiện hết-->
-<!--        {% if xe_doi_chieu is defined and xe_doi_chieu %}-->
-<!--          <div class="alert alert-success">-->
-<!--            <strong>Đối chiếu:</strong> {{ xe_doi_chieu.bien_so }} — {{ xe_doi_chieu.ten_khach }}-->
-<!--            ({{ xe_doi_chieu.loai_xe }}) | Trạng thái: <strong>{{ xe_doi_chieu.trang_thai }}</strong>-->
-
-<!--            <form method="POST" action="/cap-nhat-trang-thai" style="display: inline-flex; gap: 8px; margin-left: 12px; align-items: center;">-->
-<!--              <input type="hidden" name="bien_so" value="{{ xe_doi_chieu.bien_so }}" />-->
-<!--              <select name="trang_thai" style="height: 30px; padding: 2px 8px;">-->
-<!--                <option value="Đang sửa chữa" {% if xe_doi_chieu.trang_thai == 'Đang sửa chữa' %}selected{% endif %}>Đang sửa chữa</option>-->
-<!--                <option value="Đã hoàn tất - Chờ thanh toán" {% if xe_doi_chieu.trang_thai == 'Đã hoàn tất - Chờ thanh toán' %}selected{% endif %}>Đã hoàn tất - Chờ thanh toán</option>-->
-<!--              </select>-->
-<!--              <button type="submit" class="btn-sm">Cập nhật trạng thái</button>-->
-<!--            </form>-->
-<!--          </div>-->
-<!--        {% endif %}-->
-
-        <!--Cách 1: Lúc này ra 2 khung (1 khung chứ dữ liệu đối xứng + 1 khung cập nhật trạng thái) --->
-<!--          {% if xe_doi_chieu is defined and xe_doi_chieu %}-->
-<!--          <div class="alert alert-success">-->
-<!--            <strong>Đối chiếu:</strong> {{ xe_doi_chieu.bien_so }} — {{ xe_doi_chieu.ten_khach }}-->
-<!--            ({{ xe_doi_chieu.loai_xe }}) | Trạng thái: <strong>{{ xe_doi_chieu.trang_thai }}</strong>-->
-
-<!--            <form method="POST" action="/cap-nhat-trang-thai" style="display: inline-flex; gap: 8px; margin-left: 12px; align-items: center;">-->
-<!--              <input type="hidden" name="bien_so" value="{{ xe_doi_chieu.bien_so }}" />-->
-<!--              <select name="trang_thai" style="height: 30px; padding: 2px 8px;">-->
-<!--                <option value="Đang sửa chữa" {% if xe_doi_chieu.trang_thai == 'Đang sửa chữa' %}selected{% endif %}>Đang sửa chữa</option>-->
-<!--                <option value="Đã hoàn tất - Chờ thanh toán" {% if xe_doi_chieu.trang_thai == 'Đã hoàn tất - Chờ thanh toán' %}selected{% endif %}>Đã hoàn tất - Chờ thanh toán</option>-->
-<!--              </select>-->
-<!--              <button type="submit" class="btn-sm">Cập nhật trạng thái</button>-->
-<!--            </form>-->
-<!--          </div>-->
-<!--        {% endif %}-->
-
-<!--        Cách 3:Kiểu hiện hết để cập nhât -> (đã kiểm tra: không khả thi vì 1 xe làm gì ở tiệm đó hoài, nếu lập phiếu thì cx ghi het loi ra)
-Kiểu trả xe về r họ đến sử thì đc hoặc thông tin họ còn lưu -->
-<!--        {% if bien_so_tra_cuu and ds_xe %}-->
-<!--          {% for xe in ds_xe %}-->
-<!--            <div class="alert alert-success" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">-->
-<!--              <div>-->
-<!--                <strong>#{{ loop.index }} — Đối chiếu:</strong> {{ xe.bien_so }} — {{ xe.ten_khach }}-->
-<!--                ({{ xe.loai_xe }} | {{ xe.ngay_nhan }} | {{ xe.mo_ta_loi }}) |-->
-<!--                Trạng thái: <strong>{{ xe.trang_thai }}</strong>-->
-<!--              </div>-->
-
-<!--              <form method="POST" action="/cap-nhat-trang-thai" style="display: inline-flex; gap: 8px; align-items: center; margin: 0;">-->
-<!--                <input type="hidden" name="id" value="{{ xe.id }}" />-->
-<!--                <input type="hidden" name="bien_so" value="{{ xe.bien_so }}" />-->
-<!--                <select name="trang_thai" style="height: 30px; padding: 2px 8px;">-->
-<!--                  <option value="Đang sửa chữa" {% if xe.trang_thai == 'Đang sửa chữa' %}selected{% endif %}>Đang sửa chữa</option>-->
-<!--                  <option value="Đã hoàn tất - Chờ thanh toán" {% if xe.trang_thai == 'Đã hoàn tất - Chờ thanh toán' %}selected{% endif %}>Đã hoàn tất - Chờ thanh toán</option>-->
-<!--                </select>-->
-<!--                <button type="submit" class="btn-sm">Cập nhật trạng thái</button>-->
-<!--              </form>-->
-<!--            </div>-->
-<!--          {% endfor %}-->
-<!--        {% elif bien_so_tra_cuu %}-->
-<!--          <div class="alert alert-error">-->
-<!--            Không tìm thấy phiếu nào khớp biển số <strong>{{ bien_so_tra_cuu }}</strong>.-->
-<!--          </div>-->
-<!--        {% endif %}-->
-
 
         <table>
           <thead>

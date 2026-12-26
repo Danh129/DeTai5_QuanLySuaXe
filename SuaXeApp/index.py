@@ -1,6 +1,5 @@
 from datetime import datetime
 from flask import render_template, request, redirect, url_for
-from sqlalchemy.util import ellipses_string
 from SuaXeApp import utils
 
 
@@ -12,8 +11,6 @@ app.jinja_env.filters["vnd"] = utils.format_vnd
 @app.route("/")
 def index():
     return render_template("index.html")
-
-
 
 @app.route("/tiep-nhan", methods=["GET", "POST"])
 def tiepnhan():
@@ -67,14 +64,12 @@ def tiepnhan():
 
 @app.route("/cap-nhat-trang-thai", methods=["POST"])
 def cap_nhat_trang_thai():
-    """Cập nhật trạng thái hiện tại của xe sau khi đối chiếu biển số."""
     phieu_id = request.form.get("id", "").strip()
     phieu_sua_chua_id = request.form.get("phieu_sua_chua_id", "").strip()
     bien_so = request.form.get("bien_so", "").strip().upper()
     trang_thai = request.form.get("trang_thai", "Đang sửa chữa").strip()
     hanh_dong = request.form.get("hanh_dong", "cap_nhat").strip()
 
-# Cap nhat trang thai cho 2 phiếu
     dao.cap_nhat_trang_thai_2_phieu(
         trang_thai,
         phieu_tiep_nhan_id=phieu_id if phieu_id.isdigit() else None,
@@ -92,9 +87,6 @@ def cap_nhat_trang_thai():
     return redirect(url_for("tiepnhan", bien_so=bien_so))
 
 
-
-
-# Phieu Sua Chua
 @app.route("/phieu-sua-chua", methods=["GET", "POST"])
 def phieu_sua_chua():
     bien_so = request.args.get("bien_so", "").strip().upper()
@@ -159,13 +151,23 @@ def phieu_sua_chua():
                     )
                 error = result_msg
 
+    # ds_linh_kien = [
+    #     {
+    #         "id": lk.id,
+    #         "hang_muc": lk.hang_muc,
+    #         "ten_linh_kien": lk.ten_linh_kien,
+    #         "don_gia": lk.don_gia,
+    #         "so_luong_ton_kho": lk.so_luong_ton_kho,
+    #     }
+    #     for lk in dao.load_linh_kien(db.session)
+    # ]
     ds_linh_kien = [
         {
-            "id": lk.id,
-            "hang_muc": lk.hang_muc,
-            "ten_linh_kien": lk.ten_linh_kien,
-            "don_gia": lk.don_gia,
-            "so_luong_ton_kho": lk.so_luong_ton_kho,
+            "id": int(lk.id),
+            "hang_muc": str(lk.hang_muc or ""),
+            "ten_linh_kien": str(lk.ten_linh_kien or ""),
+            "don_gia": float(lk.don_gia or 0),
+            "so_luong_ton_kho": int(lk.so_luong_ton_kho or 0),
         }
         for lk in dao.load_linh_kien(db.session)
     ]

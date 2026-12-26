@@ -1,7 +1,5 @@
-# Truy xuất CSDL (đếm xe/ngày, kiểm tra biển số, lưu phiếu, trừ kho)
-
 from SuaXeApp import db
-from SuaXeApp.models import PhieuTiepNhan, LinhKien, PhieuSuaChua, ChiTietPhieuSua
+from SuaXeApp.models import PhieuTiepNhan, LinhKien, PhieuSuaChua, ChiTietPhieuSua, ChiTietLinhKien
 
 
 def load_xe(bien_so=None):
@@ -10,7 +8,6 @@ def load_xe(bien_so=None):
     query = PhieuTiepNhan.query.order_by(PhieuTiepNhan.id.desc())
 
     if bien_so:
-        # Chuẩn hóa chữ hoa và bỏ khoảng trắng thừa để tra cứu đồng nhất
         bs = bien_so.strip().upper()
         query = query.filter(PhieuTiepNhan.bien_so.contains(bs))
 
@@ -38,10 +35,10 @@ def them_phieu_tiep_nhan(ten_khach, bien_so, loai_xe, ngay_nhan, mo_ta_loi):
         loai_xe=loai_xe.strip(),
         ngay_nhan=ngay_nhan.strip(),
         mo_ta_loi=mo_ta_loi.strip(),
-        trang_thai="Đang sửa chữa",  # Trạng thái mặc định khi xe mới vào xưởng
+        trang_thai="Đang sửa chữa",
     )
-    db.session.add(phieu)     # Đưa object vào phiên làm việc của SQLAlchemy
-    db.session.commit()       # Ghi thật xuống bảng MySQL
+    db.session.add(phieu)
+    db.session.commit()
     return phieu
 
 
@@ -52,7 +49,7 @@ def cap_nhat_trang_thai_xe(bien_so, trang_thai_moi):
         return None
 
     xe.trang_thai = trang_thai_moi.strip()
-    db.session.commit()       # Chỉ cần sửa thuộc tính trên object đang quản lý rồi commit
+    db.session.commit()
     return xe
 
 def dem_xe_theo_ngay(ngay_nhan: str) -> int:
@@ -123,6 +120,8 @@ def luu_phieu_sua_chua(session, phieu_tiep_nhan_id: int,
             except (TypeError, ValueError):
                 tien_cong = 0.0
 
+            thanh_tien = lk.don_gia * so_luong
+
             items_to_save.append((lk, so_luong, thanh_tien, tien_cong))
 
         ghi_chu_clean = (ghi_chu or "").strip() or None
@@ -147,8 +146,15 @@ def luu_phieu_sua_chua(session, phieu_tiep_nhan_id: int,
                 thanh_tien=thanh_tien,
                 tien_cong=tien_cong,
             )
+            ct_lk = ChiTietLinhKien(
+                phieu_sua_chua_id=psc.id,
+                linh_kien_id=lk.id,
+                so_luong=so_luong,
+                don_gia_tai_luc_lap_phieu=lk.don_gia,
+                thanh_tien=thanh_tien,
+            )
             lk.so_luong_ton_kho -= so_luong
-            session.add(ct)
+            session.add_all([ct, ct_lk])
 
         phieu_tn = session.query(PhieuTiepNhan).get(phieu_tiep_nhan_id)
         if phieu_tn:
@@ -160,7 +166,6 @@ def luu_phieu_sua_chua(session, phieu_tiep_nhan_id: int,
         session.rollback()
         return False, f"Lỗi khi lưu phiếu sửa chữa: {e}"
 
-# Cap nhat trang thái 2 phiếu
 def cap_nhat_trang_thai_2_phieu(trang_thai_moi, phieu_tiep_nhan_id=None, bien_so=None, phieu_sua_chua_id=None):
     tt = trang_thai_moi.strip()
     tn_id = str(phieu_tiep_nhan_id).strip() if phieu_tiep_nhan_id is not None else ""

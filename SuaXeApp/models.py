@@ -1,10 +1,8 @@
 import json
 import os
-import string
 
 from sqlalchemy import Column, ForeignKey, Integer, String, Text, Float
 from sqlalchemy.orm import relationship
-from unicodedata import category
 
 from SuaXeApp import db, app
 
@@ -22,28 +20,27 @@ class Category(Base):
 
 class Product(Base):
     __tablename__ = "product"
-    hang_muc = Column(String(150), nullable=False)  # Tên hạng mục sửa chữa (vd: Thay dầu nhớt)
-    ten_linh_kien = Column(String(150), nullable=False)  # Tên linh kiện tương ứng (vd: Dầu nhớt Castrol)
-    don_gia = Column(Integer, nullable=False, default=0)  # Đơn giá chuẩn để đối chiếu (VNĐ)
+    hang_muc = Column(String(150), nullable=False)
+    ten_linh_kien = Column(String(150), nullable=False)
+    don_gia = Column(Integer, nullable=False, default=0)
     so_luong_ton_kho = Column(
         Integer, nullable=False, default=0
-    )  # Số lượng tồn kho hiện có
+    )
     cate_id = Column(
         Integer, ForeignKey(Category.id), nullable=False
-    )  # Khóa ngoại liên kết tới bảng category
+    )
 
 class PhieuTiepNhan(Base):
-
-    __tablename__ = "phieu_tiep_nhan"  # Tên bảng trên MySQL
+    __tablename__ = "phieu_tiep_nhan"
     id = Column(Integer, primary_key=True, autoincrement=True)
-    ten_khach = Column(String(150), nullable=False)            # Tên khách hàng mang xe tới
-    bien_so = Column(String(30), nullable=False, index=True)  # Biển số xe để tra cứu đối chiếu
-    loai_xe = Column(String(50), nullable=False)             # Loại xe (Xe máy / Ô tô)
-    ngay_nhan = Column(String(20), nullable=False)           # Ngày tiếp nhận
-    mo_ta_loi = Column(Text, nullable=True)                  # Mô tả tình trạng / lỗi xe
+    ten_khach = Column(String(150), nullable=False)
+    bien_so = Column(String(30), nullable=False, index=True)
+    loai_xe = Column(String(50), nullable=False)
+    ngay_nhan = Column(String(20), nullable=False)
+    mo_ta_loi = Column(Text, nullable=True)
     trang_thai = Column(
         String(100), nullable=False, default="Đang sửa chữa"
-    )  # Trạng thái hiện tại để đối chiếu
+    )
 
 
 def seed_data():
@@ -161,8 +158,7 @@ class ChiTietLinhKien(Base):
 
 
 if __name__ == "__main__":
-    # Mở ngữ cảnh ứng dụng Flask để gọi db.create_all() và seed_data()
     with app.app_context():
-        db.create_all()  # Tạo các bảng trên MySQL
-        seed_data()      # Nạp dữ liệu
+        db.create_all()
+        seed_data()
         print("Đã tạo bảng và nạp dữ liệu thành công")
