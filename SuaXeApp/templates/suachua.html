@@ -1,492 +1,401 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phiếu Sửa Chữa - Quản Lý Trung Tâm Sửa Xe</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      background-color: #eef3f8;
-      margin: 0;
-      color: #1e293b;
-      font-family: Arial, sans-serif;
-    }
+{% extends "base.html" %}
+{% block title %}Lập phiếu sửa chữa - Quản lý Trung tâm Sửa xe{% endblock %}
 
-    /*CSS Kính lúp*/
-    .btn-search-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 36px;
-      height: 36px;
-      background-color: #1d5cff;
-      border: 1.5px solid #1e293b;
-      border-radius: 3px;
-      cursor: pointer;
-      padding: 0;
-      flex-shrink: 0;
+{% block extra_head %}
+<style>
+    .vehicle-banner {
+        background-color: #ffffff;
+        color: #212529;
+        padding: 16px 22px;
+        margin-bottom: 16px;
+        border: 1px solid #dee2e6;
     }
-    .btn-search-icon:hover {
-      background-color: #1549d6;
+    .vehicle-banner .meta-label {
+        color: #6c757d;
+        font-weight: 600;
+        margin-right: 4px;
     }
-    .btn-search-icon svg {
-      width: 18px;
-      height: 18px;
+    .vehicle-banner strong {
+        color: #0f3554;
     }
+    .action-bar .btn {
+        min-width: 120px;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
 
-    .topbar {
-      background-color: #dce8f2;
-      padding: 14px 24px;
-      border-bottom: 1px solid #cbd5e1;
-      text-align: center;
-    }
-    .topbar h1 {
-      margin: 0;
-      font-size: 22px;
-      letter-spacing: 3px;
-      color: #0b3b2e;
-      font-weight: 700;
-    }
-    .layout {
-      display: flex;
-      min-height: calc(100vh - 55px);
-    }
-    .sidebar {
-      width: 210px;
-      background-color: #ffffff;
-      padding: 18px 12px;
-      border-right: 1px solid #e2e8f0;
-      flex-shrink: 0;
-    }
-    .menu-item {
-      display: block;
-      padding: 10px 14px;
-      margin-bottom: 6px;
-      border-radius: 6px;
-      color: #1e293b;
-      text-decoration: none;
-      font-size: 16px;
-    }
-    .menu-item.active {
-      background-color: #dbeafe;
-      color: #1d4ed8;
-      font-weight: 600;
-    }
-    .menu-item:hover {
-      background-color: #f1f5f9;
-    }
-    .content {
-      flex: 1;
-      padding: 20px 28px;
-    }
-    .content-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .back-arrow-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background-color: #3ab0c8;
-      border: 1.5px solid #1e293b;
-      text-decoration: none;
-      transition: transform 0.15s ease, filter 0.15s ease;
-      flex-shrink: 0;
-    }
-    .back-arrow-btn:hover {
-      transform: translateX(-2px);
-      filter: brightness(0.95);
-    }
-    .back-arrow-btn svg {
-      width: 22px;
-      height: 22px;
-    }
-    .panel {
-      background-color: #ffffff;
-      padding: 18px 22px;
-      border-radius: 6px;
-      margin-bottom: 18px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    }
-    /*khung thông tin khách*/
-    .vehicle-panel {
-      background-color: #7c9a92;
-      color: #ffffff;
-      padding: 16px 22px;
-      border-radius: 6px;
-      margin-bottom: 18px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-      font-size: 18px;
-    }
-    .vehicle-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px 20px;
-      font-size: 18px;
-    }
-    .vehicle-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px 20px;
-      margin-top: 12px;
-      text-align: center;
-      font-size: 18px;
-    }
+{% block content %}
+<div class="page-title-row">
+    <div class="d-flex align-items-center gap-3">
+        <h2 class="fw-bold text-uppercase mb-0 fs-4">Lập phiếu sửa chữa</h2>
+    </div>
 
-    .search-box {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .search-box input,
-    .status-row select,
-    .table-clean input,
-    .table-clean select {
-      height: 36px;
-      padding: 4px 10px;
-      font-size: 14px;
-      border: 1.5px solid #334155;
-      background-color: #ffffff;
-      color: #0f172a;
-      border-radius: 3px;
-    }
-    .table-clean td form {
-      max-width: 100%;
-    }
-    .table-clean td select {
-      max-width: 190px;
-      width: 100%;
-    }
-    .table-clean {
-      width: 100%;
-      table-layout: fixed;
-      border-collapse: collapse;
-      font-size: 15px;
-    }
-    .table-clean thead th {
-      background-color: #94a3b8;
-      color: #0f172a;
-      font-weight: 600;
-      padding: 10px 10px;
-      text-align: center;
-      border: 1px solid #cbd5e1;
-    }
-    .table-clean tbody td {
-      background-color: #f8fafc;
-      padding: 8px 10px;
-      text-align: center;
-      border: 1px solid #cbd5e1;
-    }
-    .total-bar {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 24px;
-      padding: 12px 16px;
-      background-color: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-top: none;
-      font-size: 16px;
-      font-weight: 600;
-    }
-    .action-bar {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 12px;
-      padding: 14px 16px;
-      background-color: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-top: none;
-    }
-    .btn-act {
-      height: 38px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #ffffff;
-      border: 1.5px solid #1e293b;
-      border-radius: 3px;
-      cursor: pointer;
-      padding: 0 10px;
-    }
-    .btn-green { background-color: #16a34a; }
-    .btn-green:hover { background-color: #15803d; }
-    .btn-blue { background-color: #2563eb; }
-    .btn-blue:hover { background-color: #1d4ed8; }
-    .btn-cyan { background-color: #0891b2; }
-    .btn-cyan:hover { background-color: #0e7490; }
-    .btn-red { background-color: #dc2626; }
-    .btn-red:hover { background-color: #b91c1c; }
-    .btn-sm {
-      height: 36px;
-      padding: 0 14px;
-      font-size: 14px;
-      border: 1px solid #334155;
-      background-color: #e2e8f0;
-      color: #0f172a;
-      cursor: pointer;
-      border-radius: 3px;
-    }
-    .status-title {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 10px;
-    }
-    .status-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-    }
-    .alert {
-      padding: 10px 14px;
-      border-radius: 4px;
-      margin-bottom: 14px;
-      font-size: 15px;
-    }
-    .alert-success {
-      background-color: #dcfce7;
-      color: #166534;
-      border: 1px solid #86efac;
-    }
-    .alert-error {
-      background-color: #fee2e2;
-      color: #991b1b;
-      border: 1px solid #fca5a5;
-    }
-
-    @media (max-width: 900px) {
-      .layout {
-        flex-direction: column;
-      }
-      .sidebar {
-        width: 100%;
-      }
-      .vehicle-panel {
-      background-color: #7c9a92;
-      color: #ffffff;
-      padding: 16px 22px;
-      border-radius: 6px;
-      margin-bottom: 18px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-      font-size: 18px;
-    }
-    .vehicle-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px 24px;
-      align-items: baseline;
-      font-size: 18px;
-    }
-    .vehicle-desc {
-      grid-column: 1 / -1;
-    }
-
-      .action-bar {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-  </style>
-</head>
-
-<body>
-  <div class="topbar">
-    <a href="/" style="text-decoration: none; color: inherit;">
-      <h1>QUẢN LÝ TRUNG TÂM SỬA XE</h1>
-    </a>
-  </div>
-  <div class="layout">
-    <aside class="sidebar">
-      <a href="/tiep-nhan" class="menu-item">Tiếp nhận xe</a>
-      <a href="/phieu-sua-chua" class="menu-item active">Phiếu sửa chữa</a>
-      <a href="#" class="menu-item">Thanh toán</a>
-      <a href="#" class="menu-item">Thống kê/Báo cáo</a>
-      <a href="#" class="menu-item">Quy định</a>
-      <a href="#" class="menu-item">Quản lý kho</a>
-    </aside>
-
-    <main class="content">
-      <div class="content-header">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <a href="/" class="back-arrow-btn" title="Quay về trang chủ" aria-label="Quay về trang chủ">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path
-                d="M19 16.5C19 12.6 15.8 10 11.2 10H9.5V6L3 11.5L9.5 17V13H11.2C14.3 13 16.4 14.3 17.5 17.2L19 16.5Z"
-                fill="#f28b8b"
-                stroke="#1e293b"
-                stroke-width="1.3"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </a>
-          <h2 style="font-size: 22px; font-weight: 800; margin: 0;">LẬP PHIẾU SỬA CHỮA</h2>
-        </div>
-
-        <form method="GET" action="/phieu-sua-chua" class="search-box">
-          <input
-            type="text"
-            id="txtTraCuuBienSo"
-            name="bien_so"
-            list="ds_goi_y_tra_cuu"
-            autocomplete="off"
-            value="{{ bien_so if bien_so is defined else '' }}"
-            placeholder="Tra cứu phiếu...."
-          />
-          <datalist id="ds_goi_y_tra_cuu">
-            {% for item in ds_goi_y_tra_cuu or [] %}
-              <option value="{{ item }}"></option>
+    <form method="get" action="{{ url_for('phieu_sua_chua') }}" class="d-flex gap-1">
+        <input type="text" name="bien_so" list="ds-goi-y" class="form-control" style="width: 220px;"
+               value="{{ bien_so }}" placeholder="Tra cứu phiếu....">
+        <datalist id="ds-goi-y">
+            {% for item in ds_goi_y_tra_cuu %}
+                <option value="{{ item }}"></option>
             {% endfor %}
-          </datalist>
-          <button type="submit" class="btn-search-icon" title="Tra cứu" aria-label="Tra cứu">
-              <svg viewBox="0 0 24 24" fill="none">
-                  <circle cx="11" cy="11" r="6.5" stroke="#ffffff" stroke-width="2.4" />
-                  <line x1="16" y1="16" x2="21" y2="21" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
-              </svg>
-          </button>
-        </form>
-      </div>
+        </datalist>
+        <button type="submit" class="btn btn-primary" title="Tìm kiếm">
+            <i class="bi bi-search"></i>
+        </button>
+    </form>
+</div>
 
-      {% if msg is defined and msg %}
-        <div class="alert alert-success">{{ msg }}</div>
-      {% endif %}
-      {% if error is defined and error %}
-        <div class="alert alert-error">{{ error }}</div>
-      {% endif %}
+{% if msg %}
+    <div class="alert alert-success alert-dismissible fade show">
+        {{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+{% endif %}
+{% if error %}
+    <div class="alert alert-danger alert-dismissible fade show">
+        {{ error }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+{% endif %}
 
-      <div class="vehicle-panel">
-        <div class="vehicle-grid">
-          <div>Mã phiếu: <strong>{{ xe_info.ma_ptn if xe_info else '' }}</strong></div>
-          <div>Loại xe: <strong>{{ xe_info.loai_xe if xe_info else '' }}</strong></div>
-          <div>Chủ xe: <strong>{{ xe_info.ten_khach if xe_info else '' }}</strong></div>
-
-          <div>Biển số: <strong>{{ xe_info.bien_so if xe_info else '' }}</strong></div>
-          <div>Ngày nhận: <strong>{{ xe_info.ngay_nhan if xe_info else '' }}</strong></div>
-          <div></div>
-
-          <div class="vehicle-desc">Lỗi mô tả: <strong>{{ xe_info.mo_ta_loi if xe_info else '' }}</strong></div>
+<!-- BANNER THÔNG TIN XE -->
+<div class="vehicle-banner">
+    <div class="row gy-2">
+        <div class="col-md-4">
+            <span class="meta-label">Mã phiếu:</span>
+            <strong>{{ xe_info.ma_ptn if xe_info else '' }}</strong>
         </div>
-      </div>
+        <div class="col-md-4">
+            <span class="meta-label">Loại xe:</span>
+            <strong>{{ xe_info.loai_xe if xe_info else '' }}</strong>
+        </div>
+        <div class="col-md-4">
+            <span class="meta-label">Chủ xe:</span>
+            <strong>{{ xe_info.ten_khach if xe_info else '' }}</strong>
+        </div>
+        <div class="col-md-4">
+            <span class="meta-label">Biển số:</span>
+            <strong>{{ xe_info.bien_so if xe_info else '' }}</strong>
+        </div>
+        <div class="col-md-4">
+            <span class="meta-label">Ngày nhận:</span>
+            <strong>{{ xe_info.ngay_nhan if xe_info else '' }}</strong>
+        </div>
+        <div class="col-md-4">
+            <span class="meta-label">Trạng thái:</span>
+            {% if xe_info %}
+                {% if xe_info.trang_thai in ['Đã hoàn tất', 'Đã thanh toán'] %}
+                    <span class="badge bg-success">{{ xe_info.trang_thai }}</span>
+                {% elif xe_info.trang_thai == 'Đã sửa xong - Chờ thanh toán' %}
+                    <span class="badge bg-primary">{{ xe_info.trang_thai }}</span>
+                {% elif xe_info.trang_thai == 'Đang sửa chữa' %}
+                    <span class="badge bg-info text-dark">{{ xe_info.trang_thai }}</span>
+                {% else %}
+                    <span class="badge bg-warning text-dark">{{ xe_info.trang_thai }}</span>
+                {% endif %}
+            {% endif %}
+        </div>
+        <div class="col-12">
+            <span class="meta-label">Lỗi mô tả:</span>
+            <strong>{{ xe_info.mo_ta_loi if xe_info else '' }}</strong>
+        </div>
+    </div>
+</div>
 
-      <form method="POST" action="/phieu-sua-chua" id="formSuaChua">
-        <input
-          type="hidden"
-          name="phieu_tiep_nhan_id"
-          value="{{ xe_info.id if xe_info else '' }}"
-        />
-        <input
-          type="hidden"
-          id="hdnDaTinhTien"
-          name="da_tinh_tien"
-          value="{{ '1' if da_tinh_tien else '0' }}"
-        />
-        <div class="panel">
-          <table class="table-clean" id="dgvChiTietSuaChua">
+<!-- KHÓA FORM KHI PTN ĐÃ CÓ PSC HOẶC ĐÃ HOÀN TẤT THANH TOÁN -->
+{% if xe_info and not co_the_lap_psc %}
+<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <i class="bi bi-lock-fill me-1"></i>
+        {{ ly_do_khoa_psc }}
+    </div>
+    <div class="d-flex gap-2">
+        {% if ma_hd_lien_quan %}
+            <a href="{{ url_for('thanh_toan', ma_hd=ma_hd_lien_quan) }}" class="btn btn-sm btn-primary text-nowrap">
+                Xem / In hóa đơn {{ ma_hd_lien_quan }}
+            </a>
+        {% elif ma_psc_cu and xe_info.trang_thai == 'Đã sửa xong - Chờ thanh toán' %}
+            <a href="{{ url_for('thanh_toan', ma_psc=ma_psc_cu) }}" class="btn btn-sm btn-success text-nowrap">
+                Tới trang thanh toán
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<!-- KHUNG CHI TIẾT SỬA CHỮA -->
+<div class="app-card p-3 mb-4">
+    <form method="post"
+          action="{{ url_for('phieu_sua_chua', bien_so=xe_info.ma_ptn if xe_info else '') }}"
+          id="form-sua-chua">
+        <input type="hidden" name="phieu_tiep_nhan_id" value="{{ xe_info.id if xe_info else '' }}">
+        <input type="hidden" name="da_tinh_tien" id="inp-da-tinh-tien" value="{{ '1' if da_tinh_tien else '0' }}">
+        <input type="hidden" name="action" id="inp-action" value="luu_phieu">
+
+        {% if xe_info and ma_psc_goi_y is defined %}
+        <div class="row mb-2">
+            <div class="col-md-3">
+                <label for="ma_psc" class="form-label small fw-semibold mb-1">Mã phiếu sửa chữa</label>
+                <input type="text" id="ma_psc" name="ma_psc" class="form-control form-control-sm"
+                       maxlength="20" value="{{ ma_psc_goi_y }}">
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-slate align-middle mb-0" id="tbl-chi-tiet">
+                <thead>
+                <tr>
+                    <th style="width: 60px;">STT</th>
+                    <th style="width: 20%;">Hạng mục</th>
+                    <th style="width: 12%;">Đơn giá</th>
+                    <th style="width: 24%;">Linh kiện</th>
+                    <th style="width: 8%;" class="text-center">Tồn kho</th>
+                    <th style="width: 9%;">Số lượng</th>
+                    <th style="width: 12%;">Tiền công</th>
+                    <th style="width: 9%;" class="text-end">Chi phí</th>
+                </tr>
+                </thead>
+                <tbody id="tbody-chi-tiet"></tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-end align-items-center gap-3 py-2 px-2 border-start border-end border-bottom">
+            <span class="fw-bold">Tổng cộng:</span>
+            <span class="fw-bold" id="tong-tien-hien-thi">
+                {% if tong_tien_tinh is not none %}{{ tong_tien_tinh | vnd }}{% else %}0 Đ{% endif %}
+            </span>
+        </div>
+
+        <div class="p-3 border-start border-end border-bottom">
+            <label class="form-label fw-semibold small mb-1">Ghi chú phiếu sửa chữa:</label>
+            <textarea name="ghi_chu" rows="2" class="form-control"
+                      placeholder="Nhập ghi chú thêm về tình trạng xe, yêu cầu khách hàng hoặc các lưu ý khi sửa..."></textarea>
+        </div>
+
+        <div class="action-bar d-flex flex-wrap justify-content-center gap-2 pt-3">
+            <button type="button" id="btn-them-dong" class="btn btn-success">
+                + Thêm dòng
+            </button>
+            <button type="button" id="btn-tinh-tien" class="btn btn-primary">
+                Tính tiền
+            </button>
+            <button type="submit" id="btn-luu-phieu" class="btn btn-primary"
+                    {% if not xe_info or not da_tinh_tien %}disabled{% endif %}>
+                Lưu phiếu
+            </button>
+            <button type="button" id="btn-dieu-chinh" class="btn btn-info text-white"
+                    onclick="document.querySelector('.inp-tien-cong')?.focus()">
+                Điều chỉnh giá
+            </button>
+            <button type="reset" class="btn btn-danger" onclick="resetBang()">
+                - Hủy đơn
+            </button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- LỊCH SỬ PHIẾU SỬA CHỮA -->
+{% if ds_phieu_sua_chua %}
+<div class="app-card p-3">
+    <div class="app-card-header mb-3">Lịch sử phiếu sửa chữa &amp; Cập nhật trạng thái</div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-slate align-middle mb-0">
             <thead>
-              <tr>
-                <th style="width: 6%;">STT</th>
-                <th style="width: 22%;">Hạng mục</th>
-                <th style="width: 15%;">Đơn giá</th>
-                <th style="width: 22%;">Linh kiện</th>
-                <th style="width: 10%;">Tồn kho</th>
-                <th style="width: 10%;">Số lượng</th>
-                <th style="width: 14%;">Tiền công</th>
-                <th style="width: 16%;">Chi phí</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyChiTiet"></tbody>
-          </table>
-
-          <div class="total-bar">
-            <span>Tổng cộng:</span>
-            <span id="lblTongCong">0</span>
-          </div>
-
-          <div style="padding: 12px 16px; background-color: #ffffff; border: 1px solid #cbd5e1; border-top: none;">
-          <label for="txtGhiChu" style="display: block; font-size: 15px; font-weight: 600; margin-bottom: 6px;">Ghi chú phiếu sửa chữa:</label>
-          <textarea
-            id="txtGhiChu"
-            name="ghi_chu"
-            rows="2"
-            placeholder="Nhập ghi chú thêm về tình trạng xe, yêu cầu khách hàng hoặc các lưu ý khi sửa..."
-            style="width: 100%; padding: 8px 10px; font-size: 14px; border: 1.5px solid #334155; border-radius: 3px; resize: vertical;"
-          ></textarea>
-        </div>
-
-          <div class="action-bar">
-            <button type="button" id="btnThemDong" class="btn-act btn-green">+ Thêm dòng</button>
-            <button type="submit" id="btnTinhTien" name="action" value="tinh_tien" class="btn-act btn-blue">Tính tiền</button>
-            <button type="submit" id="btnLuuPhieu" name="action" value="luu_phieu" class="btn-act btn-blue" disabled>Lưu phiếu</button>
-            <button type="button" id="btnDieuChinhGia" class="btn-act btn-cyan">Điều chỉnh giá</button>
-            <button type="button" id="btnHuyDon" class="btn-act btn-red">- Hủy đơn</button>
-          </div>
-        </div>
-      </form>
-
-
-      {% if ds_phieu_sua_chua is defined and ds_phieu_sua_chua %}
-        <div class="panel">
-          <div class="status-title">Danh sách phiếu sửa chữa đã lập ({{ bien_so }})</div>
-          <table class="table-clean">
-            <thead>
-              <tr>
-                <th style="width: 12%;">Mã phiếu</th>
-                <th style="width: 12%;">Biển số</th>
-                <th style="width: 15%;">Khách hàng</th>
-                <th style="width: 11%;">Ngày lập</th>
-                <th style="width: 10%;">Tổng tiền</th>
-                <th style="width: 16%;">Trạng thái xe</th>
-                <th style="width: 28%;">Cập nhật trạng thái</th>
-              </tr>
+            <tr>
+                <th>Mã PSC</th>
+                <th>Mã PTN</th>
+                <th>Biển số</th>
+                <th>Ngày lập</th>
+                <th class="text-end">Tổng tiền</th>
+                <th>Ghi chú</th>
+                <th style="width: 38%;">Trạng thái</th>
+            </tr>
             </thead>
             <tbody>
-              {% for psc in ds_phieu_sua_chua %}
+            {% for psc in ds_phieu_sua_chua %}
                 <tr>
-                  <td>{{ psc.ma_ptn if psc.ma_ptn else (xe_info.ma_ptn if xe_info else '#' ~ psc.id) }}</td>
-                  <td>{{ psc.bien_so }}</td>
-                  <td>{{ xe_info.ten_khach if xe_info else '' }}</td>
-                  <td>{{ psc.ngay_lap }}</td>
-                  <td>{{ psc.tong_tien | vnd }}</td>
-                  <td><strong>{{ xe_info.trang_thai if xe_info else '' }}</strong></td>
-                  <td>
-                    <form method="POST" action="/cap-nhat-trang-thai" style="display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center;">
-                      <input type="hidden" name="id" value="{{ psc.phieu_tiep_nhan_id }}" />
-
-
-                      <input type="hidden" name="phieu_sua_chua_id" value="{{ psc.id }}" />
-                      <input type="hidden" name="bien_so" value="{{ psc.bien_so }}" />
-                      <input type="hidden" name="nguon" value="suachua" />
-                      <select name="trang_thai" style="height: 32px; padding: 2px 6px;">
-                        <option value="Đang sửa chữa" {% if xe_info and xe_info.trang_thai == 'Đang sửa chữa' %}selected{% endif %}>Đang sửa chữa</option>
-                        <option value="Đã sửa xong - Chờ thanh toán" {% if xe_info and xe_info.trang_thai == 'Đã sửa xong - Chờ thanh toán' %}selected{% endif %}>Đã sửa xong - Chờ thanh toán</option>
-                      </select>
-                      <button type="submit" name="hanh_dong" value="cap_nhat" class="btn-sm">Cập nhật</button>
-                      <button type="submit" name="hanh_dong" value="gui_thong_bao" class="btn-act btn-green" style="height: 32px; padding: 0 10px; font-size: 13px;">
-                        Gửi thông báo
-                      </button>
-                    </form>
-                  </td>
+                    <td class="fw-semibold">{{ psc.ma_psc }}</td>
+                    <td>{{ psc.ma_ptn }}</td>
+                    <td>{{ psc.bien_so }}</td>
+                    <td>{{ psc.ngay_lap }}</td>
+                    <td class="text-end fw-semibold">{{ psc.tong_tien | vnd }}</td>
+                    <td>{{ psc.ghi_chu or '-' }}</td>
+                    <td>
+                        {% if psc.da_thanh_toan or psc.trang_thai in ['Đã hoàn tất', 'Đã thanh toán'] %}
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <span class="badge bg-success">{{ psc.trang_thai }}</span>
+                                {% if psc.ma_hd %}
+                                    <a href="{{ url_for('thanh_toan', ma_hd=psc.ma_hd) }}"
+                                       class="btn btn-sm btn-outline-primary text-nowrap">
+                                        Xem / In {{ psc.ma_hd }}
+                                    </a>
+                                {% else %}
+                                    <a href="{{ url_for('thanh_toan', ma_psc=psc.ma_psc) }}"
+                                       class="btn btn-sm btn-outline-primary text-nowrap">
+                                        Xem / In HĐ
+                                    </a>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <form method="post" action="{{ url_for('cap_nhat_trang_thai') }}" class="d-flex gap-1">
+                                <input type="hidden" name="nguon" value="suachua">
+                                <input type="hidden" name="id" value="{{ psc.phieu_tiep_nhan_id }}">
+                                <input type="hidden" name="phieu_sua_chua_id" value="{{ psc.id }}">
+                                <input type="hidden" name="bien_so" value="{{ psc.bien_so }}">
+                                <select name="trang_thai" class="form-select form-select-sm">
+                                    {% for tt in ['Chờ sửa chữa', 'Đang sửa chữa', 'Đã sửa xong - Chờ thanh toán'] %}
+                                        <option value="{{ tt }}" {% if psc.trang_thai == tt %}selected{% endif %}>{{ tt }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" name="hanh_dong" value="cap_nhat" class="btn btn-sm btn-primary text-nowrap">
+                                    Cập nhật
+                                </button>
+                                {% if psc.trang_thai == 'Đã sửa xong - Chờ thanh toán' %}
+                                    <a href="{{ url_for('thanh_toan', ma_psc=psc.ma_psc) }}"
+                                       class="btn btn-sm btn-success text-nowrap">
+                                        Thanh toán
+                                    </a>
+                                {% endif %}
+                            </form>
+                        {% endif %}
+                    </td>
                 </tr>
-              {% endfor %}
+            {% endfor %}
             </tbody>
-          </table>
-        </div>
-      {% endif %}
-    </main>
-  </div>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if not xe_info or co_the_lap_psc %}
 <script>
-window.PRODUCTS = {{ (ds_linh_kien or []) | tojson }};
-console.log("PRODUCTS sample:", window.PRODUCTS[0]);
+    const DS_LINH_KIEN = {{ ds_linh_kien | tojson }};
+    const DS_HANG_MUC = [...new Set(DS_LINH_KIEN.map(x => x.hang_muc).filter(Boolean))];
+    const tbody = document.getElementById("tbody-chi-tiet");
+    const tongEl = document.getElementById("tong-tien-hien-thi");
+    const inpDaTinh = document.getElementById("inp-da-tinh-tien");
+    const btnLuu = document.getElementById("btn-luu-phieu");
+
+    function formatVnd(n) {
+        return Number(n || 0).toLocaleString("vi-VN") + " Đ";
+    }
+
+    function danhDauChuaTinh() {
+        if (inpDaTinh) inpDaTinh.value = "0";
+        if (btnLuu) btnLuu.disabled = true;
+    }
+
+    function capNhatStt() {
+        tbody.querySelectorAll("tr").forEach((tr, i) => {
+            tr.querySelector(".cell-stt").textContent = i + 1;
+        });
+    }
+
+    function fillLinhKien(selLk, hangMuc) {
+        const filtered = hangMuc ? DS_LINH_KIEN.filter(x => x.hang_muc === hangMuc) : DS_LINH_KIEN;
+        selLk.innerHTML = `<option value="">-- Chọn linh kiện --</option>` +
+            filtered.map(lk => `<option value="${lk.id}">${lk.ten_linh_kien}</option>`).join("");
+    }
+
+    function capNhatDong(tr) {
+        const maLk = tr.querySelector(".sel-lk").value;
+        const item = DS_LINH_KIEN.find(x => x.id === maLk);
+        const giaInput = tr.querySelector(".inp-gia");
+        const tonCell = tr.querySelector(".cell-ton");
+        const slInput = tr.querySelector(".inp-sl");
+        const chiPhiCell = tr.querySelector(".cell-chiphi");
+        const tienCong = Math.max(0, parseFloat(tr.querySelector(".inp-tien-cong").value || "0"));
+
+        if (item) {
+            giaInput.value = item.don_gia;
+            tonCell.textContent = item.so_luong_ton_kho;
+            if (item.so_luong_ton_kho <= 0) {
+                alert(`Linh kiện "${item.ten_linh_kien}" đã hết tồn kho.`);
+                tr.querySelector(".sel-lk").value = "";
+                giaInput.value = 0;
+                tonCell.textContent = 0;
+                chiPhiCell.textContent = formatVnd(tienCong);
+                return tienCong;
+            }
+            const sl = Math.max(0, parseInt(slInput.value || "0", 10));
+            const chiPhi = item.don_gia * sl + tienCong;
+            chiPhiCell.textContent = formatVnd(chiPhi);
+            return chiPhi;
+        }
+
+        giaInput.value = 0;
+        tonCell.textContent = 0;
+        chiPhiCell.textContent = formatVnd(tienCong);
+        return tienCong;
+    }
+
+    function themDong() {
+        const tr = document.createElement("tr");
+        const hmOptions = `<option value="">-- Chọn hạng mục --</option>` +
+            DS_HANG_MUC.map(hm => `<option value="${hm}">${hm}</option>`).join("");
+        tr.innerHTML = `
+            <td class="text-center cell-stt">1</td>
+            <td>
+                <select name="hang_muc[]" class="form-select form-select-sm sel-hm">
+                    ${hmOptions}
+                </select>
+            </td>
+            <td>
+                <input type="number" class="form-control form-control-sm text-end inp-gia" value="0" readonly>
+            </td>
+            <td>
+                <select name="linh_kien_id[]" class="form-select form-select-sm sel-lk">
+                    <option value="">-- Chọn linh kiện --</option>
+                </select>
+            </td>
+            <td class="text-center cell-ton">0</td>
+            <td>
+                <input type="number" name="so_luong[]" class="form-control form-control-sm inp-sl" min="0" value="1">
+            </td>
+            <td>
+                <input type="number" name="tien_cong[]" class="form-control form-control-sm inp-tien-cong"
+                       min="0" step="10000" placeholder="VNĐ">
+            </td>
+            <td class="text-end fw-semibold cell-chiphi">0 Đ</td>
+        `;
+
+        const selHm = tr.querySelector(".sel-hm");
+        const selLk = tr.querySelector(".sel-lk");
+        selHm.addEventListener("change", () => {
+            fillLinhKien(selLk, selHm.value);
+            capNhatDong(tr);
+            danhDauChuaTinh();
+        });
+        selLk.addEventListener("change", () => { capNhatDong(tr); danhDauChuaTinh(); });
+        tr.querySelector(".inp-sl").addEventListener("input", () => { capNhatDong(tr); danhDauChuaTinh(); });
+        tr.querySelector(".inp-tien-cong").addEventListener("input", () => { capNhatDong(tr); danhDauChuaTinh(); });
+
+        tbody.appendChild(tr);
+        capNhatStt();
+    }
+
+    function resetBang() {
+        tbody.innerHTML = "";
+        tongEl.textContent = "0 Đ";
+        danhDauChuaTinh();
+        themDong();
+    }
+
+    document.getElementById("btn-them-dong").addEventListener("click", themDong);
+    document.getElementById("btn-tinh-tien").addEventListener("click", () => {
+        let tong = 0;
+        tbody.querySelectorAll("tr").forEach(tr => { tong += capNhatDong(tr); });
+        tongEl.textContent = formatVnd(tong);
+        {% if xe_info %}
+        inpDaTinh.value = "1";
+        btnLuu.disabled = false;
+        {% endif %}
+    });
+
+    themDong();
 </script>
-<script src="{{ url_for('static', filename='js/suachua.js') }}?v=4"></script>
-</body>
-</html>
+{% endif %}
+{% endblock %}

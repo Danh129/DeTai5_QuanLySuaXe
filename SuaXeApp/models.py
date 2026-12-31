@@ -1,185 +1,282 @@
-import json
-import os
 from datetime import datetime
-from sqlalchemy import Column, ForeignKey, Integer, String, Text, Float
-from sqlalchemy.orm import relationship
+from enum import Enum as UserEnum
+from flask_login import UserMixin
+from SuaXeApp import db
 
-from SuaXeApp import db, app
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
+class RoleEnum(UserEnum):
+    LeTan = "LeTan"
+    KyThuatVien = "KyThuatVien"
+    ThuNgan = "ThuNgan"
+    QuanLy = "QuanLy"
 
-class Base(db.Model):
-    __abstract__ = True
-    id = Column(Integer, primary_key=True, autoincrement=True)
 
-class Category(Base):
-    __tablename__ = "category"
-    name = Column(String(150), nullable=False, unique=True)
-    products = relationship("Product", backref="category", lazy=True)
+class NhanVien(db.Model, UserMixin):
+    __tablename__ = "NhanVien"
 
-class Product(Base):
-    __tablename__ = "product"
-    hang_muc = Column(String(150), nullable=False)
-    ten_linh_kien = Column(String(150), nullable=False)
-    don_gia = Column(Integer, nullable=False, default=0)
-    so_luong_ton_kho = Column(
-        Integer, nullable=False, default=0
+    maNV = db.Column(db.String(20), primary_key=True)
+    hoTen = db.Column(db.String(100), nullable=False)
+    tenDangNhap = db.Column(db.String(50), nullable=False, unique=True)
+    matKhau = db.Column(db.String(255), nullable=False)
+    soDT = db.Column(db.String(15), nullable=False)
+    email = db.Column(db.String(100), unique=True, nullable=True)
+    trangThai = db.Column(db.String(30), nullable=False, default="Đang làm việc")
+    vaiTro = db.Column(db.Enum(RoleEnum), nullable=False)
+    chuyenMon = db.Column(db.String(100), nullable=True)
+    def get_id(self):
+        return self.maNV
+
+    def __str__(self):
+        return f"{self.hoTen} ({self.maNV})"
+
+class KhachHang(db.Model):
+    __tablename__ = "KhachHang"
+
+    maKH = db.Column(db.String(20), primary_key=True)
+    hoTen = db.Column(db.String(100), nullable=False)
+    soDT = db.Column(db.String(15), nullable=True)
+    diaChi = db.Column(db.String(255), nullable=True)
+    email = db.Column(db.String(100), nullable=True)
+    ghiChu = db.Column(db.Text, nullable=True)
+
+    ds_xe = db.relationship("Xe", back_populates="khach_hang", lazy=True)
+
+
+
+class LoaiXe(db.Model):
+    __tablename__ = "LoaiXe"
+
+    maLoaiXe = db.Column(db.String(20), primary_key=True)
+    tenLoaiXe = db.Column(db.String(100), nullable=False, unique=True)
+    moTa = db.Column(db.Text, nullable=True)
+
+    ds_xe = db.relationship("Xe", back_populates="loai_xe", lazy=True)
+
+
+class Xe(db.Model):
+    __tablename__ = "Xe"
+
+    bienSoXe = db.Column(db.String(20), primary_key=True)
+    hangXe = db.Column(db.String(50), nullable=True)
+    mauXe = db.Column(db.String(30), nullable=True)
+    namSanXuat = db.Column(db.Integer, nullable=True)
+    soKhung = db.Column(db.String(50), unique=True, nullable=True)
+    soMay = db.Column(db.String(50), unique=True, nullable=True)
+    maKH = db.Column(
+        db.String(20),
+        db.ForeignKey("KhachHang.maKH", onupdate="CASCADE", ondelete="RESTRICT"),
+        nullable=False,
     )
-    cate_id = Column(
-        Integer, ForeignKey(Category.id), nullable=False
+    maLoaiXe = db.Column(
+        db.String(20),
+        db.ForeignKey("LoaiXe.maLoaiXe", onupdate="CASCADE", ondelete="RESTRICT"),
+        nullable=False,
     )
 
-class PhieuTiepNhan(Base):
-    __tablename__ = "phieu_tiep_nhan"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    ma_ptn = Column(String(20), unique=True, nullable=False, index=True)
-    ten_khach = Column(String(150), nullable=False)
-    bien_so = Column(String(30), nullable=False, index=True)
-    loai_xe = Column(String(50), nullable=False)
-    ngay_nhan = Column(String(20), nullable=False)
-    mo_ta_loi = Column(Text, nullable=True)
-    trang_thai = Column(
-        String(100), nullable=False, default="Đang sửa chữa"
+    khach_hang = db.relationship("KhachHang", back_populates="ds_xe")
+    loai_xe = db.relationship("LoaiXe", back_populates="ds_xe")
+    ds_phieu_tiep_nhan = db.relationship(
+        "PhieuTiepNhan", back_populates="xe", lazy=True
     )
 
-def parse_ngay_nhan(ngay_str: str | None) -> datetime:
-    if ngay_str:
-        for fmt in ("%d/%m/%Y", "%Y-%m-%d"):
-            try:
-                return datetime.strptime(ngay_str.strip(), fmt)
-            except ValueError:
-                continue
-    return datetime.now()
 
 
-def generate_ma_ptn(ngay_str: str | None = None) -> str:
-    dt = parse_ngay_nhan(ngay_str)
-    prefix = f"MP{dt.strftime('%d%m%y')}"
-    last = (
-        PhieuTiepNhan.query.filter(PhieuTiepNhan.ma_ptn.like(f"{prefix}%"))
-        .order_by(PhieuTiepNhan.ma_ptn.desc())
-        .first()
+class PhieuTiepNhan(db.Model):
+    __tablename__ = "PhieuTiepNhan"
+
+    maPTN = db.Column(db.String(20), primary_key=True)
+    ngayTiepNhan = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    moTaTinhTrang = db.Column(db.Text, nullable=False)
+    bienSoXe = db.Column(
+        db.String(20),
+        db.ForeignKey("Xe.bienSoXe", onupdate="CASCADE", ondelete="RESTRICT"),
+        nullable=False,
     )
-    next_seq = 1
-    if last and last.ma_ptn:
-        tail = last.ma_ptn[len(prefix) :]
-        if tail.isdigit():
-            next_seq = int(tail) + 1
-    return f"{prefix}{next_seq:03d}"
-
-
-class LinhKien(Base):
-    __tablename__ = "linh_kien"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    hang_muc = Column(String(150), nullable=False)
-    ten_linh_kien = Column(String(150), nullable=False)
-    don_gia = Column(Float, nullable=False, default=0)
-    so_luong_ton_kho = Column(Integer, nullable=False, default=0)
-
-class PhieuSuaChua(Base):
-    __tablename__ = "phieu_sua_chua"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    phieu_tiep_nhan_id = Column(Integer, ForeignKey(PhieuTiepNhan.id), nullable=False)
-    bien_so = Column(String(30), nullable=False, index=True)
-    ngay_lap = Column(String(20), nullable=False)
-    tong_tien = Column(Float, nullable=False, default=0)
-    ghi_chu = Column(Text, nullable=True)
-    trang_thai = Column(
-        String(100), nullable=False, default="Đang sửa chữa"
+    maLeTan = db.Column(
+        db.String(20),
+        db.ForeignKey("NhanVien.maNV", onupdate="CASCADE", ondelete="RESTRICT"),
+        nullable=False,
     )
-    chi_tiet_phieu_sua = relationship("ChiTietPhieuSua",
-                                      backref="phieu_sua_chua",
-                                      cascade="all, delete-orphan")
+    trangThai = db.Column(db.String(50), nullable=False, default="Chờ sửa chữa")
 
-class ChiTietPhieuSua(Base):
-    __tablename__ = "chi_tiet_sua_chua"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    phieu_sua_chua_id = Column(Integer, ForeignKey("phieu_sua_chua.id"), nullable=False)
-    linh_kien_id = Column(Integer, ForeignKey("linh_kien.id"), nullable=False)
-    hang_muc = Column(String(150), nullable=False)
-    ten_linh_kien = Column(String(150), nullable=False)
-    don_gia = Column(Float, nullable=False)
-    so_luong = Column(Integer, nullable=False)
-    tien_cong = Column(Float, nullable=False, default=0)
-    thanh_tien = Column(Float, nullable=False)
+    xe = db.relationship("Xe", back_populates="ds_phieu_tiep_nhan")
+    le_tan = db.relationship("NhanVien", foreign_keys=[maLeTan])
+    phieu_sua_chua = db.relationship(
+        "PhieuSuaChua", back_populates="phieu_tiep_nhan", uselist=False
+    )
 
 
-class ChiTietLinhKien(Base):
-    __tablename__ = "chi_tiet_linh_kien"
-    phieu_sua_chua_id = Column(Integer, ForeignKey("phieu_sua_chua.id"), nullable=False)
-    linh_kien_id = Column(Integer, ForeignKey("linh_kien.id"), nullable=False)
-    so_luong = Column(Integer, nullable=False, default=1)
-    don_gia_tai_luc_lap_phieu = Column(Float, nullable=False, default=0)
-    thanh_tien = Column(Float, nullable=False, default=0)
 
-    phieu_sua_chua = relationship("PhieuSuaChua", backref="chi_tiet_linh_kien")
-    linh_kien = relationship("LinhKien", backref="chi_tiet_linh_kien")
+class PhieuSuaChua(db.Model):
+    __tablename__ = "PhieuSuaChua"
 
-def seed_data():
-    cates_file = os.path.join(DATA_DIR, "cates.json")
-    prods_file = os.path.join(DATA_DIR, "products.json")
+    maPsc = db.Column(db.String(20), primary_key=True)
+    maPTN = db.Column(
+        db.String(20),
+        db.ForeignKey("PhieuTiepNhan.maPTN", onupdate="CASCADE", ondelete="RESTRICT"),
+        nullable=False,
+        unique=True,
+    )
+    maKTV = db.Column(
+        db.String(20),
+        db.ForeignKey("NhanVien.maNV", onupdate="CASCADE", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    ngaySuaChua = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    trangThai = db.Column(db.String(60), nullable=False, default="Đang sửa chữa")
+    ghiChu = db.Column(db.Text, nullable=True)
 
-    if os.path.exists(cates_file):
-        with open(cates_file, encoding="utf-8") as f:
-            for c in json.load(f):
-                cate_id = int(c["id"])
-                cate = db.session.get(Category, cate_id)
-                if cate:
-                    cate.name = c["name"]
-                else:
-                    db.session.add(Category(id=cate_id, name=c["name"]))
-        db.session.commit()
+    phieu_tiep_nhan = db.relationship("PhieuTiepNhan", back_populates="phieu_sua_chua")
+    ky_thuat_vien = db.relationship("NhanVien", foreign_keys=[maKTV])
+    ds_chi_tiet_sua_chua = db.relationship(
+        "ChiTietSuaChua",
+        back_populates="phieu_sua_chua",
+        cascade="all, delete-orphan",
+    )
+    ds_chi_tiet_linh_kien = db.relationship(
+        "ChiTietLinhKien",
+        back_populates="phieu_sua_chua",
+        cascade="all, delete-orphan",
+    )
+    hoa_don = db.relationship(
+        "HoaDon", back_populates="phieu_sua_chua", uselist=False
+    )
 
-    if os.path.exists(prods_file):
-        with open(prods_file, encoding="utf-8") as f:
-            for p in json.load(f):
-                item_id = int(p["id"])
-                cate_id = int(p["cate_id"])
-                hang_muc = p["hang_muc"]
-                ten_lk = p["ten_linh_kien"]
-                don_gia = int(p.get("don_gia", 0))
-                ton_kho = int(p.get("so_luong_ton_kho", 0))
 
-                prod = db.session.get(Product, item_id)
-                if prod:
-                    prod.cate_id = cate_id
-                    prod.hang_muc = hang_muc
-                    prod.ten_linh_kien = ten_lk
-                    prod.don_gia = don_gia
-                    prod.so_luong_ton_kho = ton_kho
-                else:
-                    db.session.add(
-                        Product(
-                            id=item_id,
-                            cate_id=cate_id,
-                            hang_muc=hang_muc,
-                            ten_linh_kien=ten_lk,
-                            don_gia=don_gia,
-                            so_luong_ton_kho=ton_kho,
-                        )
-                    )
 
-                lk = db.session.get(LinhKien, item_id)
-                if lk:
-                    lk.hang_muc = hang_muc
-                    lk.ten_linh_kien = ten_lk
-                    lk.don_gia = float(don_gia)
-                    lk.so_luong_ton_kho = ton_kho
-                else:
-                    db.session.add(
-                        LinhKien(
-                            id=item_id,
-                            hang_muc=hang_muc,
-                            ten_linh_kien=ten_lk,
-                            don_gia=float(don_gia),
-                            so_luong_ton_kho=ton_kho,
-                        )
-                    )
-        db.session.commit()
+class DanhMucLoi(db.Model):
+    __tablename__ = "DanhMucLoi"
 
-if __name__ == "__main__":
-    with app.app_context():
-        db.create_all()
-        seed_data()
-        print("Đã tạo bảng và nạp dữ liệu thành công")
+    maLoi = db.Column(db.String(20), primary_key=True)
+    tenLoi = db.Column(db.String(150), nullable=False)
+    tienCong = db.Column(db.Numeric(15, 2), nullable=False, default=0)
+    moTa = db.Column(db.Text, nullable=True)
+    trangThai = db.Column(db.String(30), nullable=False, default="Đang áp dụng")
+
+
+
+class ChiTietSuaChua(db.Model):
+    __tablename__ = "ChiTietSuaChua"
+
+    maChiTietSC = db.Column(db.String(20), primary_key=True)
+    maPsc = db.Column(
+        db.String(20),
+        db.ForeignKey("PhieuSuaChua.maPsc", onupdate="CASCADE", ondelete="CASCADE"),
+        nullable=False,
+    )
+    maLoi = db.Column(
+        db.String(20),
+        db.ForeignKey("DanhMucLoi.maLoi", onupdate="CASCADE", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    noiDungSuaChua = db.Column(db.Text, nullable=False)
+    tienCongThucTe = db.Column(db.Numeric(15, 2), nullable=False, default=0)
+    ghiChu = db.Column(db.Text, nullable=True)
+
+    phieu_sua_chua = db.relationship(
+        "PhieuSuaChua", back_populates="ds_chi_tiet_sua_chua"
+    )
+    danh_muc_loi = db.relationship("DanhMucLoi")
+
+
+
+class LinhKien(db.Model):
+    __tablename__ = "LinhKien"
+
+    maLK = db.Column(db.String(20), primary_key=True)
+    tenLK = db.Column(db.String(150), nullable=False, unique=True)
+    donViTinh = db.Column(db.String(30), nullable=False)
+    donGia = db.Column(db.Numeric(15, 2), nullable=False)
+    soLuongTon = db.Column(db.Integer, nullable=False, default=0)
+    trangThai = db.Column(db.String(30), nullable=False, default="Đang sử dụng")
+
+
+
+class ChiTietLinhKien(db.Model):
+    __tablename__ = "ChiTietLinhKien"
+
+    maPsc = db.Column(
+        db.String(20),
+        db.ForeignKey("PhieuSuaChua.maPsc", onupdate="CASCADE", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    maLK = db.Column(
+        db.String(20),
+        db.ForeignKey("LinhKien.maLK", onupdate="CASCADE", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    soLuong = db.Column(db.Integer, nullable=False)
+    donGiaTaiThoiDiem = db.Column(db.Numeric(15, 2), nullable=False)
+    thanhTien = db.Column(db.Numeric(15, 2), nullable=False, default=0)
+
+    phieu_sua_chua = db.relationship(
+        "PhieuSuaChua", back_populates="ds_chi_tiet_linh_kien"
+    )
+    linh_kien = db.relationship("LinhKien")
+
+class HoaDon(db.Model):
+    __tablename__ = "HoaDon"
+
+    maHD = db.Column(db.String(20), primary_key=True)
+    maPsc = db.Column(
+        db.String(20),
+        db.ForeignKey("PhieuSuaChua.maPsc", onupdate="CASCADE", ondelete="RESTRICT"),
+        nullable=False,
+        unique=True,
+    )
+    maThuNgan = db.Column(
+        db.String(20),
+        db.ForeignKey("NhanVien.maNV", onupdate="CASCADE", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    ngayLap = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    tongTienTruocThue = db.Column(db.Numeric(15, 2), nullable=False)
+    tyLeVAT = db.Column(db.Numeric(5, 2), nullable=False, default=10.00)
+    tienVAT = db.Column(db.Numeric(15, 2), nullable=False, default=0)
+    tongTienThanhToan = db.Column(db.Numeric(15, 2), nullable=False)
+    phuongThucThanhToan = db.Column(db.String(50), nullable=False)
+    maGiaoDich = db.Column(db.String(100), nullable=True)
+    tienKhachDua = db.Column(db.Numeric(15, 2), nullable=True)
+    tienThua = db.Column(db.Numeric(15, 2), nullable=False, default=0)
+    trangThai = db.Column(db.String(50), nullable=False, default="Đã thanh toán")
+
+    phieu_sua_chua = db.relationship("PhieuSuaChua", back_populates="hoa_don")
+    thu_ngan = db.relationship("NhanVien", foreign_keys=[maThuNgan])
+
+
+
+class QuyDinh(db.Model):
+    __tablename__ = "QuyDinh"
+
+    maQd = db.Column(db.String(20), primary_key=True)
+    tenQd = db.Column(db.String(150), nullable=False)
+    giaTri = db.Column(db.String(100), nullable=False)
+    donVi = db.Column(db.String(30), nullable=True)
+    ngayApDung = db.Column(db.Date, nullable=False)
+    trangThai = db.Column(db.String(30), nullable=False, default="Đang áp dụng")
+    maQuanLy = db.Column(
+        db.String(20),
+        db.ForeignKey("NhanVien.maNV", onupdate="CASCADE", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    quan_ly = db.relationship("NhanVien", foreign_keys=[maQuanLy])
+
+
+
+class BaoCaoThongKe(db.Model):
+    __tablename__ = "BaoCaoThongKe"
+
+    maBaoCao = db.Column(db.String(20), primary_key=True)
+    maQuanLy = db.Column(
+        db.String(20),
+        db.ForeignKey("NhanVien.maNV", onupdate="CASCADE", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    loaiBaoCao = db.Column(db.String(100), nullable=False)
+    tuNgay = db.Column(db.Date, nullable=False)
+    denNgay = db.Column(db.Date, nullable=False)
+    ngayTao = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    duLieuKetQua = db.Column(db.Text, nullable=True)
+
+    quan_ly = db.relationship("NhanVien", foreign_keys=[maQuanLy])
