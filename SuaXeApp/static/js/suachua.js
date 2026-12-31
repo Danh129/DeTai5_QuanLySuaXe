@@ -94,9 +94,16 @@ function capNhatDong(tr, thongBaoVuotTon = false) {
     if (inpSoLuong) inpSoLuong.value = 0;
   }
 
-  if (item && soLuong > tonGoc) {
+  if (item && soLuong <= 0) {
     if (thongBaoVuotTon) {
-      alert(`"${item.ten_linh_kien}" chỉ còn tồn kho ${tonGoc}!`);
+      alert(`"${item.ten_linh_kien}" đã hết tồn kho, vui lòng chọn linh kiện thay thế khác.`);
+    }
+    soLuong = 0;
+    if (inpSoLuong) inpSoLuong.value = 0;
+  }
+  else if (item && soLuong > tonGoc) {
+    if (thongBaoVuotTon) {
+      alert(`"${item.ten_linh_kien}" chỉ còn tồn kho ${tonGoc}, vui lòng chọn số lượng phù hợp hoặc linh kiện thay thế.`);
     }
     soLuong = tonGoc;
     if (inpSoLuong) inpSoLuong.value = tonGoc;
@@ -246,6 +253,24 @@ function khoaBangChiTiet(locked) {
 if (btnTinhTien) {
   btnTinhTien.addEventListener("click", (e) => {
     e.preventDefault();
+
+    const rows = tbody ? [...tbody.querySelectorAll("tr")] : [];
+    const thieuTienCong = rows.some((tr) => {
+      const lkVal = tr.querySelector(".inp-linh-kien")?.value;
+      const soLuong = parseSo(tr.querySelector(".inp-so-luong")?.value);
+      const tcRaw = tr.querySelector(".inp-tien-cong")?.value?.trim();
+      const coDongHoatDong = Boolean(lkVal) && soLuong > 0;
+      return coDongHoatDong && (tcRaw === "" || parseSo(tcRaw) <= 0);
+    });
+
+    if (thieuTienCong) {
+      alert("Vui lòng nhập tiền công (> 0) cho các hạng mục sửa chữa trước khi tính tiền.");
+      if (typeof window.setDaTinhTien === "function") {
+        window.setDaTinhTien(false);
+      }
+      return;
+    }
+
     const tong = tinhTongTien();
     const hopLe = tong > 0;
     if (typeof window.setDaTinhTien === "function") {

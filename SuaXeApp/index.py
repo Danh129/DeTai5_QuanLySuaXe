@@ -18,6 +18,11 @@ def api_ma_ptn_moi():
     return jsonify({"ma_ptn": generate_ma_ptn(ngay)})
 
 Max_Xe_Moi_Ngay = 30
+TRANG_THAI_CHUA_XONG = (
+    "Chờ sửa chữa",
+    "Đang sửa chữa",
+    "Đã sửa xong - Chờ thanh toán",
+)
 @app.route("/tiep-nhan", methods=["GET", "POST"])
 def tiepnhan():
     msg = request.args.get("msg")
@@ -26,20 +31,35 @@ def tiepnhan():
 
     if request.method == "POST":
         ten_khach = request.form.get("ten_khach", "").strip()
-        bien_so = request.form.get("bien_so", "").strip().upper()
+        bien_so_chuan = " ".join(request.form.get("bien_so", "").upper().split())
         loai_xe = request.form.get("loai_xe", "Xe máy").strip()
         ngay_nhan = request.form.get("ngay_nhan", "").strip() or ngay_hien_tai
         mo_ta_loi = request.form.get("mo_ta_loi", "").strip()
 
         so_xe_ngay_chon = dao.dem_xe_theo_ngay(ngay_nhan)
+        phieu_ton_tai = (
+            PhieuTiepNhan.query
+            .filter(
+                PhieuTiepNhan.bien_so == bien_so_chuan,
+                PhieuTiepNhan.trang_thai.in_(TRANG_THAI_CHUA_XONG),
+            )
+            .first()
+            if bien_so_chuan
+            else None
+        )
 
         if so_xe_ngay_chon >= Max_Xe_Moi_Ngay:
-            error = f"Đã đủ giới hạn {Max_Xe_Moi_Ngay} xe trong ngày {ngay_nhan}, không thể lập thêm phiếu."
-        elif not ten_khach or not bien_so or not mo_ta_loi:
+            error = f"Đã đủ giới hạn {Max_Xe_Moi_Ngay} xe trong ngày {ngay_nhan}, Từ chối tiếp nhận xe."
+        elif not ten_khach or not bien_so_chuan or not mo_ta_loi:
             error = "Vui lòng nhập đầy đủ Tên khách hàng và Biển số xe và Mô tả lỗi."
+        elif phieu_ton_tai:
+            error = (
+                f"Biển số xe {bien_so_chuan} không hợp lệ hoặc đang tồn tại "
+                f"phiếu tiếp nhận chưa hoàn tất trên hệ thống."
+            )
         else:
-            phieu = dao.them_phieu_tiep_nhan(ten_khach, bien_so, loai_xe, ngay_nhan, mo_ta_loi)
-            return redirect(url_for("tiepnhan", msg=f"Đã lưu phiếu {phieu.ma_ptn} cho xe {bien_so}"))
+            phieu = dao.them_phieu_tiep_nhan(ten_khach, bien_so_chuan, loai_xe, ngay_nhan, mo_ta_loi)
+            return redirect(url_for("tiepnhan", msg=f"Đã lưu phiếu {phieu.ma_ptn} cho xe {bien_so_chuan}"))
 
 
     ma_ptn_goi_y = generate_ma_ptn(ngay_hien_tai)
