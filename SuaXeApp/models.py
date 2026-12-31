@@ -94,7 +94,6 @@ class PhieuSuaChua(Base):
 
 class ChiTietPhieuSua(Base):
     __tablename__ = "chi_tiet_sua_chua"
-
     id = Column(Integer, primary_key=True, autoincrement=True)
     phieu_sua_chua_id = Column(Integer, ForeignKey("phieu_sua_chua.id"), nullable=False)
     linh_kien_id = Column(Integer, ForeignKey("linh_kien.id"), nullable=False)
@@ -108,21 +107,19 @@ class ChiTietPhieuSua(Base):
 
 class ChiTietLinhKien(Base):
     __tablename__ = "chi_tiet_linh_kien"
-
     phieu_sua_chua_id = Column(Integer, ForeignKey("phieu_sua_chua.id"), nullable=False)
     linh_kien_id = Column(Integer, ForeignKey("linh_kien.id"), nullable=False)
     so_luong = Column(Integer, nullable=False, default=1)
     don_gia_tai_luc_lap_phieu = Column(Float, nullable=False, default=0)
     thanh_tien = Column(Float, nullable=False, default=0)
 
-    # Quan hệ (tùy chọn để dễ query ở trang Thanh toán)
     phieu_sua_chua = relationship("PhieuSuaChua", backref="chi_tiet_linh_kien")
     linh_kien = relationship("LinhKien", backref="chi_tiet_linh_kien")
 
 def seed_data():
     cates_file = os.path.join(DATA_DIR, "cates.json")
     prods_file = os.path.join(DATA_DIR, "products.json")
-    # 1. Category: có rồi thì bỏ qua/cập nhật, chưa có thì thêm
+
     if os.path.exists(cates_file):
         with open(cates_file, encoding="utf-8") as f:
             for c in json.load(f):
@@ -134,7 +131,6 @@ def seed_data():
                     db.session.add(Category(id=cate_id, name=c["name"]))
         db.session.commit()
 
-    # 2. Product & LinhKien: đồng bộ từng món theo id
     if os.path.exists(prods_file):
         with open(prods_file, encoding="utf-8") as f:
             for p in json.load(f):
@@ -181,6 +177,7 @@ def seed_data():
                         )
                     )
         db.session.commit()
+
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()

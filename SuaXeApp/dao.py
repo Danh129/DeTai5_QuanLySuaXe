@@ -3,26 +3,20 @@ from sqlalchemy import desc
 from SuaXeApp import db
 from SuaXeApp.models import PhieuTiepNhan, LinhKien, PhieuSuaChua, ChiTietPhieuSua, ChiTietLinhKien, generate_ma_ptn
 
-
 def load_xe(tu_khoa=None):
-    """Lấy danh sách phiếu tiếp nhận xe; nếu có nhập biển số thì lọc gần đúng."""
     query = PhieuTiepNhan.query.order_by(PhieuTiepNhan.id.desc())
-
     if tu_khoa:
         kw = tu_khoa.strip().upper()
         query = query.filter(
             (PhieuTiepNhan.ma_ptn.ilike(f"%{kw}%"))
             | (PhieuTiepNhan.bien_so.ilike(f"%{kw}%"))
         )
-
     return query.all()
-
 
 def get_xe_by_tu_khoa(tu_khoa):
     if not tu_khoa:
         return None
     kw = tu_khoa.strip().upper()
-
     by_ma = (
         PhieuTiepNhan.query.filter(PhieuTiepNhan.ma_ptn == kw)
         .order_by(PhieuTiepNhan.id.desc())
@@ -39,7 +33,6 @@ def get_xe_by_tu_khoa(tu_khoa):
 
 def get_xe_by_bien_so(bien_so):
     return get_xe_by_tu_khoa(bien_so)
-
 
 def get_ds_goi_y_tra_cuu(session, include_ma=True):
     cols = (
@@ -65,7 +58,6 @@ def get_ds_goi_y_tra_cuu(session, include_ma=True):
     return result
 
 def them_phieu_tiep_nhan(ten_khach, bien_so, loai_xe, ngay_nhan, mo_ta_loi):
-    """Tạo bản ghi mới trong bảng phieu_tiep_nhan và lưu xuống MySQL."""
     ngay_clean = ngay_nhan.strip()
     bs_clean = bien_so.strip().upper()
     for _ in range(3):
@@ -90,7 +82,6 @@ def them_phieu_tiep_nhan(ten_khach, bien_so, loai_xe, ngay_nhan, mo_ta_loi):
 
 
 def cap_nhat_trang_thai_xe(bien_so, trang_thai_moi):
-    """Cập nhật trạng thái của xe khớp biển số và lưu lại vào MySQL."""
     xe = get_xe_by_bien_so(bien_so)
     if not xe:
         return None
@@ -116,7 +107,6 @@ def load_nhan_xe_theo_ngay(ngay_nhan: str = None, tu_khoa: str = "", tat_ca: boo
 
     return query.order_by(PhieuTiepNhan.id.desc()).all()
 
-#khi đối chiếu xe -> thực hiện cập nhật theo id
 def cap_nhat_trang_thai_by_id(phieu_id: int, trang_thai_moi: str):
     phieu = PhieuTiepNhan.query.get(phieu_id)
     if phieu:
@@ -130,7 +120,6 @@ def get_phieu_tiep_nhan_by_tu_khoa(session, tu_khoa: str):
     if not tu_khoa:
         return None
     kw = tu_khoa.strip().upper()
-
     by_ma = (
         session.query(PhieuTiepNhan)
         .filter(PhieuTiepNhan.ma_ptn == kw)
@@ -154,7 +143,6 @@ def load_phieu_sua_chua_by_tu_khoa(session, tu_khoa: str):
     if not tu_khoa:
         return []
     kw = tu_khoa.strip().upper()
-
     by_ma = (
         session.query(PhieuSuaChua)
         .join(PhieuTiepNhan, PhieuSuaChua.phieu_tiep_nhan_id == PhieuTiepNhan.id)

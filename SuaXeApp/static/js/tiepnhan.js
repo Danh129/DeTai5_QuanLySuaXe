@@ -31,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (previewMaPtn) previewMaPtn.textContent = data.ma_ptn;
       }
     } catch (e) {
-      // Bỏ qua lỗi mạng tạm thời khi đang gõ ngày
+
     }
   }
 

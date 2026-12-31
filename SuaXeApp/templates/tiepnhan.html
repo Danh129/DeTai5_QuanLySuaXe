@@ -187,6 +187,11 @@
       text-decoration: none;
       border-radius: 3px;
     }
+    .btn-primary:disabled {
+      background-color: #94a3b8;
+      border-color: #64748b;
+      cursor: not-allowed;
+    }
     @media (max-width: 900px) {
       .layout {
         flex-direction: column;
@@ -272,8 +277,7 @@
           <h2 style="font-size: 22px; font-weight: 800; margin: 0;">TIẾP NHẬN XE</h2>
         </div>
         <div class="quota-badge">
-<!--          Đã tiếp nhận hôm nay {{ ds_xe|length if ds_xe is defined else 0 }}/30 xe-->
-          Đã tiếp nhận hôm nay {{ so_xe_hom_nay if so_xe_hom_nay is defined else 0 }}/30 xe
+          Đã tiếp nhận hôm nay {{ so_xe_hom_nay if so_xe_hom_nay is defined else 0 }}/{{ Max_xe }} xe
         </div>
       </div>
 
@@ -314,15 +318,21 @@
 
           <div class="field">
             <label for="mo_ta_loi">Lỗi mô tả</label>
-            <input type="text" id="mo_ta_loi" name="mo_ta_loi" />
+            <input type="text" id="mo_ta_loi" name="mo_ta_loi"  />
           </div>
 
+          {% set so_xe_ht = so_xe_hom_nay if so_xe_hom_nay is defined else 0 %}
+          {% set da_day = so_xe_ht >= Max_xe %}
           <div class="btn-submit-wrap">
-            <button type="submit" class="btn-primary">Lưu Phiếu</button>
+            <button type="submit" class="btn-primary" {% if da_day %}disabled{% endif %}>Lưu Phiếu</button>
+            {% if da_day %}
+              <div style="margin-top: 8px; color: #991b1b; font-size: 14px;">
+                Đã đủ {{ Max_xe }} xe trong ngày, không thể lập thêm phiếu.
+              </div>
+            {% endif %}
           </div>
         </form>
       </div>
-
 
       <div class="info-preview">
         <strong>Thông tin phiếu:</strong>
@@ -350,6 +360,9 @@
           </datalist>
           <button type="submit" class="btn-sm">Đối chiếu</button>
           <a href="/tiep-nhan?all=1" class="btn-sm">Tất cả</a>
+          {% if bien_so_tra_cuu or request.args.get('all') == '1' %}
+            <a href="/tiep-nhan" class="btn-sm">Hôm nay</a>
+          {% endif %}
         </form>
 
         {% if xe_doi_chieu is defined and xe_doi_chieu %}
