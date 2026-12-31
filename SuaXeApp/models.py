@@ -1,6 +1,6 @@
 import json
 import os
-
+from datetime import datetime
 from sqlalchemy import Column, ForeignKey, Integer, String, Text, Float
 from sqlalchemy.orm import relationship
 
@@ -33,6 +33,7 @@ class Product(Base):
 class PhieuTiepNhan(Base):
     __tablename__ = "phieu_tiep_nhan"
     id = Column(Integer, primary_key=True, autoincrement=True)
+    ma_ptn = Column(String(20), unique=True, nullable=False, index=True)
     ten_khach = Column(String(150), nullable=False)
     bien_so = Column(String(30), nullable=False, index=True)
     loai_xe = Column(String(50), nullable=False)
@@ -42,6 +43,81 @@ class PhieuTiepNhan(Base):
         String(100), nullable=False, default="Đang sửa chữa"
     )
 
+def parse_ngay_nhan(ngay_str: str | None) -> datetime:
+    if ngay_str:
+        for fmt in ("%d/%m/%Y", "%Y-%m-%d"):
+            try:
+                return datetime.strptime(ngay_str.strip(), fmt)
+            except ValueError:
+                continue
+    return datetime.now()
+
+
+def generate_ma_ptn(ngay_str: str | None = None) -> str:
+    dt = parse_ngay_nhan(ngay_str)
+    prefix = f"MP{dt.strftime('%d%m%y')}"
+    last = (
+        PhieuTiepNhan.query.filter(PhieuTiepNhan.ma_ptn.like(f"{prefix}%"))
+        .order_by(PhieuTiepNhan.ma_ptn.desc())
+        .first()
+    )
+    next_seq = 1
+    if last and last.ma_ptn:
+        tail = last.ma_ptn[len(prefix) :]
+        if tail.isdigit():
+            next_seq = int(tail) + 1
+    return f"{prefix}{next_seq:03d}"
+
+
+class LinhKien(Base):
+    __tablename__ = "linh_kien"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    hang_muc = Column(String(150), nullable=False)
+    ten_linh_kien = Column(String(150), nullable=False)
+    don_gia = Column(Float, nullable=False, default=0)
+    so_luong_ton_kho = Column(Integer, nullable=False, default=0)
+
+class PhieuSuaChua(Base):
+    __tablename__ = "phieu_sua_chua"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    phieu_tiep_nhan_id = Column(Integer, ForeignKey(PhieuTiepNhan.id), nullable=False)
+    bien_so = Column(String(30), nullable=False, index=True)
+    ngay_lap = Column(String(20), nullable=False)
+    tong_tien = Column(Float, nullable=False, default=0)
+    ghi_chu = Column(Text, nullable=True)
+    trang_thai = Column(
+        String(100), nullable=False, default="Đang sửa chữa"
+    )
+    chi_tiet_phieu_sua = relationship("ChiTietPhieuSua",
+                                      backref="phieu_sua_chua",
+                                      cascade="all, delete-orphan")
+
+class ChiTietPhieuSua(Base):
+    __tablename__ = "chi_tiet_sua_chua"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    phieu_sua_chua_id = Column(Integer, ForeignKey("phieu_sua_chua.id"), nullable=False)
+    linh_kien_id = Column(Integer, ForeignKey("linh_kien.id"), nullable=False)
+    hang_muc = Column(String(150), nullable=False)
+    ten_linh_kien = Column(String(150), nullable=False)
+    don_gia = Column(Float, nullable=False)
+    so_luong = Column(Integer, nullable=False)
+    tien_cong = Column(Float, nullable=False, default=0)
+    thanh_tien = Column(Float, nullable=False)
+
+
+class ChiTietLinhKien(Base):
+    __tablename__ = "chi_tiet_linh_kien"
+
+    phieu_sua_chua_id = Column(Integer, ForeignKey("phieu_sua_chua.id"), nullable=False)
+    linh_kien_id = Column(Integer, ForeignKey("linh_kien.id"), nullable=False)
+    so_luong = Column(Integer, nullable=False, default=1)
+    don_gia_tai_luc_lap_phieu = Column(Float, nullable=False, default=0)
+    thanh_tien = Column(Float, nullable=False, default=0)
+
+    # Quan hệ (tùy chọn để dễ query ở trang Thanh toán)
+    phieu_sua_chua = relationship("PhieuSuaChua", backref="chi_tiet_linh_kien")
+    linh_kien = relationship("LinhKien", backref="chi_tiet_linh_kien")
 
 def seed_data():
     cates_file = os.path.join(DATA_DIR, "cates.json")
@@ -105,58 +181,6 @@ def seed_data():
                         )
                     )
         db.session.commit()
-
-class LinhKien(Base):
-    __tablename__ = "linh_kien"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    hang_muc = Column(String(150), nullable=False)
-    ten_linh_kien = Column(String(150), nullable=False)
-    don_gia = Column(Float, nullable=False, default=0)
-    so_luong_ton_kho = Column(Integer, nullable=False, default=0)
-
-class PhieuSuaChua(Base):
-    __tablename__ = "phieu_sua_chua"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    phieu_tiep_nhan_id = Column(Integer, ForeignKey(PhieuTiepNhan.id), nullable=False)
-    bien_so = Column(String(30), nullable=False, index=True)
-    ngay_lap = Column(String(20), nullable=False)
-    tong_tien = Column(Float, nullable=False, default=0)
-    ghi_chu = Column(Text, nullable=True)
-    trang_thai = Column(
-        String(100), nullable=False, default="Đang sửa chữa"
-    )
-    chi_tiet_phieu_sua = relationship("ChiTietPhieuSua",
-                                      backref="phieu_sua_chua",
-                                      cascade="all, delete-orphan")
-
-class ChiTietPhieuSua(Base):
-    __tablename__ = "chi_tiet_sua_chua"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    phieu_sua_chua_id = Column(Integer, ForeignKey("phieu_sua_chua.id"), nullable=False)
-    linh_kien_id = Column(Integer, ForeignKey("linh_kien.id"), nullable=False)
-    hang_muc = Column(String(150), nullable=False)
-    ten_linh_kien = Column(String(150), nullable=False)
-    don_gia = Column(Float, nullable=False)
-    so_luong = Column(Integer, nullable=False)
-    tien_cong = Column(Float, nullable=False, default=0)
-    thanh_tien = Column(Float, nullable=False)
-
-
-class ChiTietLinhKien(Base):
-    __tablename__ = "chi_tiet_linh_kien"
-
-    phieu_sua_chua_id = Column(Integer, ForeignKey("phieu_sua_chua.id"), nullable=False)
-    linh_kien_id = Column(Integer, ForeignKey("linh_kien.id"), nullable=False)
-    so_luong = Column(Integer, nullable=False, default=1)
-    don_gia_tai_luc_lap_phieu = Column(Float, nullable=False, default=0)
-    thanh_tien = Column(Float, nullable=False, default=0)
-
-    # Quan hệ (tùy chọn để dễ query ở trang Thanh toán)
-    phieu_sua_chua = relationship("PhieuSuaChua", backref="chi_tiet_linh_kien")
-    linh_kien = relationship("LinhKien", backref="chi_tiet_linh_kien")
-
-
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()

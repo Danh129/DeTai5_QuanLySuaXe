@@ -273,7 +273,22 @@
       .sidebar {
         width: 100%;
       }
-      .vehicle-grid;
+      .vehicle-grid{
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px 20px;
+        margin-top: 12px;
+        text-align: left;
+        font-size: 18px;
+      }
+
+      .vehicle-grid-2 > :nth-child(2) {
+        grid-column: 2;
+      }
+      .vehicle-desc {
+        grid-column: 1 / -1;
+      }
+
       .action-bar {
         grid-template-columns: repeat(3, 1fr);
       }
@@ -324,10 +339,17 @@
             type="text"
             id="txtTraCuuBienSo"
             name="bien_so"
+            list="ds_goi_y_tra_cuu"
+            autocomplete="off"
             value="{{ bien_so if bien_so is defined else '' }}"
-            placeholder="Tra cứu biển số..."
+            placeholder="Tra cứu mã phiếu hoặc biển số..."
           />
-          <button type="submit" class="btn-search-icon" title="Tra cứu biển số" aria-label="Tra cứu biển số">
+          <datalist id="ds_goi_y_tra_cuu">
+            {% for item in ds_goi_y_tra_cuu or [] %}
+              <option value="{{ item }}"></option>
+            {% endfor %}
+          </datalist>
+          <button type="submit" class="btn-search-icon" title="Tra cứu mã phiếu hoặc biển số" aria-label="Tra cứu">
               <svg viewBox="0 0 24 24" fill="none">
                   <circle cx="11" cy="11" r="6.5" stroke="#ffffff" stroke-width="2.4" />
                   <line x1="16" y1="16" x2="21" y2="21" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
@@ -345,13 +367,14 @@
 
       <div class="vehicle-panel">
         <div class="vehicle-grid">
+          <div>Mã phiếu: <strong>{{ xe_info.ma_ptn if xe_info else '' }}</strong></div>
           <div>Loại xe: <strong>{{ xe_info.loai_xe if xe_info else '' }}</strong></div>
           <div>Chủ xe: <strong>{{ xe_info.ten_khach if xe_info else '' }}</strong></div>
-          <div>Lỗi mô tả: <strong>{{ xe_info.mo_ta_loi if xe_info else '' }}</strong></div>
         </div>
         <div class="vehicle-grid-2">
           <div>Biển số: <strong>{{ xe_info.bien_so if xe_info else '' }}</strong></div>
           <div>Ngày nhận: <strong>{{ xe_info.ngay_nhan if xe_info else '' }}</strong></div>
+          <div class="vehicle-desc">Lỗi mô tả: <strong>{{ xe_info.mo_ta_loi if xe_info else '' }}</strong></div>
         </div>
       </div>
 
@@ -411,7 +434,7 @@
           <table class="table-clean">
             <thead>
               <tr>
-                <th style="width: 8%;">Mã phiếu</th>
+                <th style="width: 12%;">Mã phiếu</th>
                 <th style="width: 12%;">Biển số</th>
                 <th style="width: 15%;">Khách hàng</th>
                 <th style="width: 11%;">Ngày lập</th>
@@ -423,7 +446,7 @@
             <tbody>
               {% for psc in ds_phieu_sua_chua %}
                 <tr>
-                  <td>#{{ psc.id }}</td>
+                  <td>{{ psc.ma_ptn if psc.ma_ptn else (xe_info.ma_ptn if xe_info else '#' ~ psc.id) }}</td>
                   <td>{{ psc.bien_so }}</td>
                   <td>{{ xe_info.ten_khach if xe_info else '' }}</td>
                   <td>{{ psc.ngay_lap }}</td>

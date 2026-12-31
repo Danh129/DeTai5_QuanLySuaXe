@@ -1,16 +1,21 @@
 from datetime import datetime
-from flask import render_template, request, redirect, url_for
+from flask import render_template, request, redirect, url_for, jsonify
 from SuaXeApp import utils
 
 
 from SuaXeApp import app, db, dao
-from SuaXeApp.models import PhieuTiepNhan, seed_data
+from SuaXeApp.models import PhieuTiepNhan, seed_data, generate_ma_ptn
 
 app.jinja_env.filters["vnd"] = utils.format_vnd
 
 @app.route("/")
 def index():
     return render_template("index.html")
+
+@app.route("/api/ma-ptn-moi")
+def api_ma_ptn_moi():
+    ngay = request.args.get("ngay", "").strip()
+    return jsonify({"ma_ptn": generate_ma_ptn(ngay)})
 
 @app.route("/tiep-nhan", methods=["GET", "POST"])
 def tiepnhan():
@@ -28,39 +33,35 @@ def tiepnhan():
         if not ten_khach or not bien_so:
             error = "Vui lòng nhập đầy đủ Tên khách hàng và Biển số xe."
         else:
-            dao.them_phieu_tiep_nhan(ten_khach, bien_so, loai_xe, ngay_nhan, mo_ta_loi)
-            return redirect(url_for("tiepnhan", msg=f"Đã lưu phiếu xe {bien_so}"))
+            phieu = dao.them_phieu_tiep_nhan(ten_khach, bien_so, loai_xe, ngay_nhan, mo_ta_loi)
+            return redirect(url_for("tiepnhan", msg=f"Đã lưu phiếu {phieu.ma_ptn} cho xe {bien_so}"))
 
-    # 2. Lấy biển số từ ô tìm kiếm để đối chiếu thông tin & trạng thái
-    msg = request.args.get("msg")
-    bien_so_tra_cuu = request.args.get("bien_so", "").strip().upper()
-    xe_doi_chieu = dao.get_xe_by_bien_so(bien_so_tra_cuu) \
-    if bien_so_tra_cuu else None
-    ds_xe = dao.load_xe(bien_so=bien_so_tra_cuu)
-
-    # Ngày thay dổi theo lịch + load xe theo ngày + đếm xe theo ngày
     ngay_hien_tai = datetime.now().strftime("%d/%m/%Y")
-    msg = request.args.get("msg")
-    bien_so_tra_cuu = request.args.get("bien_so", "").strip().upper()
+    ma_ptn_goi_y = generate_ma_ptn(ngay_hien_tai)
+    tu_khoa_tra_cuu = request.args.get("bien_so", "").strip().upper()
     xem_tat_ca = request.args.get("all") == "1"
 
     so_xe_hom_nay = dao.dem_xe_theo_ngay(ngay_hien_tai)
-    xe_doi_chieu = dao.get_xe_by_bien_so(bien_so_tra_cuu) if bien_so_tra_cuu else None
+    xe_doi_chieu = dao.get_xe_by_tu_khoa(tu_khoa_tra_cuu) if tu_khoa_tra_cuu else None
     ds_xe = dao.load_nhan_xe_theo_ngay(
         ngay_nhan=ngay_hien_tai,
-        bien_so=bien_so_tra_cuu,
+        tu_khoa=tu_khoa_tra_cuu,
         tat_ca=xem_tat_ca,
     )
 
-    return render_template("tiepnhan.html",
-                           msg=msg,
-                           error=error,
-                           bien_so_tra_cuu=bien_so_tra_cuu,
-                           xe_doi_chieu=xe_doi_chieu,
-                           ds_xe=ds_xe,
-                           ngay_hien_tai=ngay_hien_tai,
-                           so_xe_hom_nay=so_xe_hom_nay,
-                           )
+    ds_bien_so_goi_y = dao.get_ds_goi_y_tra_cuu(db.session, include_ma=False)
+    return render_template(
+        "tiepnhan.html",
+        msg=msg,
+        error=error,
+        ma_ptn_goi_y=ma_ptn_goi_y,
+        bien_so_tra_cuu=tu_khoa_tra_cuu,
+        xe_doi_chieu=xe_doi_chieu,
+        ds_xe=ds_xe,
+        ds_bien_so_goi_y=ds_bien_so_goi_y,
+        ngay_hien_tai=ngay_hien_tai,
+        so_xe_hom_nay=so_xe_hom_nay,
+    )
 
 @app.route("/cap-nhat-trang-thai", methods=["POST"])
 def cap_nhat_trang_thai():
@@ -89,17 +90,17 @@ def cap_nhat_trang_thai():
 
 @app.route("/phieu-sua-chua", methods=["GET", "POST"])
 def phieu_sua_chua():
-    bien_so = request.args.get("bien_so", "").strip().upper()
+    tu_khoa = request.args.get("bien_so", "").strip().upper()
     msg = request.args.get("msg")
     error = None
     xe_ob = None
 
-    ds_phieu_sua_chua = dao.load_phieu_sua_chua_by_bien_so(db.session, bien_so) if bien_so else []
+    ds_phieu_sua_chua = dao.load_phieu_sua_chua_by_bien_so(db.session, tu_khoa) if tu_khoa else []
 
-    if bien_so:
-        xe_ob = dao.get_phieu_tiep_nhan_by_bien_so(db.session ,bien_so)
+    if tu_khoa:
+        xe_ob = dao.get_phieu_tiep_nhan_by_tu_khoa(db.session, tu_khoa)
         if not xe_ob:
-            error = "Không tìm thấy thông tin xe trong danh sách tiếp nhận"
+            error = "Không tìm thấy thông tin xe theo mã phiếu hoặc biển số"
 
     if request.method == "POST":
         phieu_tiep_nhan_id = request.form.get("phieu_tiep_nhan_id", "").strip()
@@ -172,14 +173,16 @@ def phieu_sua_chua():
         for lk in dao.load_linh_kien(db.session)
     ]
 
+    ds_goi_y_tra_cuu = dao.get_ds_goi_y_tra_cuu(db.session)
     return render_template(
         "suachua.html",
-        bien_so=bien_so,
+        bien_so=tu_khoa,
         xe_info=xe_ob,
         ds_linh_kien=ds_linh_kien,
         ds_phieu_sua_chua=ds_phieu_sua_chua,
         msg=msg,
         error=error,
+        ds_goi_y_tra_cuu=ds_goi_y_tra_cuu,
     )
 if __name__ == "__main__":
     with app.app_context():

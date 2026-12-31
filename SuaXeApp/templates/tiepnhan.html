@@ -241,6 +241,21 @@
                 width: 22px;
                 height: 22px;
             }
+
+            .form-grid-5 {
+              display: grid;
+              grid-template-columns: repeat(5, 1fr);
+              gap: 14px;
+              margin-bottom: 14px;
+            }
+            .info-preview {
+              background-color: #ffffff;
+              padding: 10px 16px;
+              border-radius: 6px;
+              margin-bottom: 18px;
+              border-left: 4px solid #2563eb;
+              font-size: 15px;
+            }
           </style>
         <div style="display: flex; align-items: center; gap: 12px;">
           <a href="/" class="back-arrow-btn" title="Quay về trang chủ" aria-label="Quay về trang chủ">
@@ -271,7 +286,11 @@
 
       <div class="panel">
         <form method="POST" action="/tiep-nhan">
-          <div class="form-grid-4">
+          <div class="form-grid-5">
+            <div class="field">
+              <label for="ma_ptn">Mã Phiếu</label>
+              <input type="text" id="ma_ptn" name="ma_ptn" value="{{ ma_ptn_goi_y }}" readonly />
+            </div>
             <div class="field">
               <label for="ten_khach">Tên khách</label>
               <input type="text" id="ten_khach" name="ten_khach" required />
@@ -289,7 +308,7 @@
             </div>
             <div class="field">
               <label for="ngay_nhan">Ngày nhận</label>
-              <input type="text" id="ngay_nhan" name="ngay_nhan" value="{{ngay_hien_tai}}" />
+              <input type="text" id="ngay_nhan" name="ngay_nhan" value="{{ngay_hien_tai}}" readonly />
             </div>
           </div>
 
@@ -304,6 +323,14 @@
         </form>
       </div>
 
+
+      <div class="info-preview">
+        <strong>Thông tin phiếu:</strong>
+        Mã phiếu: <strong id="preview_ma_ptn">{{ ma_ptn_goi_y }}</strong> |
+        Biển số: <strong id="preview_bien_so">-</strong> |
+        Khách hàng: <strong id="preview_ten_khach">-</strong>
+    </div>
+
       <div class="panel">
         <div class="section-title">Tiếp nhận xe hôm nay</div>
 
@@ -311,9 +338,16 @@
           <input
             type="text"
             name="bien_so"
+            list="ds_bien_so_goi_y"
+            autocomplete="off"
             value="{{ bien_so_tra_cuu if bien_so_tra_cuu is defined else '' }}"
             placeholder="Đối chiếu biển số..."
           />
+          <datalist id="ds_bien_so_goi_y">
+            {% for bs in ds_bien_so_goi_y or [] %}
+              <option value="{{ bs }}"></option>
+            {% endfor %}
+          </datalist>
           <button type="submit" class="btn-sm">Đối chiếu</button>
           <a href="/tiep-nhan?all=1" class="btn-sm">Tất cả</a>
         </form>
@@ -329,6 +363,7 @@
           <thead>
             <tr>
               <th>STT</th>
+              <th>Mã phiếu</th>
               <th>Tên khách</th>
               <th>Biển số</th>
               <th>Loại xe</th>
@@ -342,6 +377,7 @@
               {% for xe in ds_xe %}
                 <tr>
                   <td>{{ loop.index }}</td>
+                  <td>{{ xe.ma_ptn}}</td>
                   <td>{{ xe.ten_khach }}</td>
                   <td>{{ xe.bien_so }}</td>
                   <td>{{ xe.loai_xe }}</td>
@@ -352,7 +388,7 @@
               {% endfor %}
             {% else %}
               <tr>
-                <td colspan="7" style="text-align: center; color: #64748b;">Chưa có xe nào được tiếp nhận.</td>
+                <td colspan="8" style="text-align: center; color: #64748b;">Chưa có xe nào được tiếp nhận.</td>
               </tr>
             {% endif %}
           </tbody>
@@ -360,5 +396,6 @@
       </div>
     </main>
   </div>
+<script src="{{ url_for('static', filename='js/tiepnhan.js') }}"></script>
 </body>
 </html>

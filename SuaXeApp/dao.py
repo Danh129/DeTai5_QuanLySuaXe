@@ -1,45 +1,92 @@
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy import desc
 from SuaXeApp import db
-from SuaXeApp.models import PhieuTiepNhan, LinhKien, PhieuSuaChua, ChiTietPhieuSua, ChiTietLinhKien
+from SuaXeApp.models import PhieuTiepNhan, LinhKien, PhieuSuaChua, ChiTietPhieuSua, ChiTietLinhKien, generate_ma_ptn
 
 
-def load_xe(bien_so=None):
+def load_xe(tu_khoa=None):
     """Lấy danh sách phiếu tiếp nhận xe; nếu có nhập biển số thì lọc gần đúng."""
-    # order_by(PhieuTiepNhan.id.desc()) để xe mới thêm nằm lên trên
     query = PhieuTiepNhan.query.order_by(PhieuTiepNhan.id.desc())
 
-    if bien_so:
-        bs = bien_so.strip().upper()
-        query = query.filter(PhieuTiepNhan.bien_so.contains(bs))
+    if tu_khoa:
+        kw = tu_khoa.strip().upper()
+        query = query.filter(
+            (PhieuTiepNhan.ma_ptn.ilike(f"%{kw}%"))
+            | (PhieuTiepNhan.bien_so.ilike(f"%{kw}%"))
+        )
 
     return query.all()
 
 
-def get_xe_by_bien_so(bien_so):
-    """Đối chiếu thông tin và trạng thái mới nhất của 1 xe theo biển số chính xác."""
-    if not bien_so:
+def get_xe_by_tu_khoa(tu_khoa):
+    if not tu_khoa:
         return None
+    kw = tu_khoa.strip().upper()
 
-    bs = bien_so.strip().upper()
+    by_ma = (
+        PhieuTiepNhan.query.filter(PhieuTiepNhan.ma_ptn == kw)
+        .order_by(PhieuTiepNhan.id.desc())
+        .first()
+    )
+    if by_ma:
+        return by_ma
+
     return (
-        PhieuTiepNhan.query.filter(PhieuTiepNhan.bien_so == bs)
+        PhieuTiepNhan.query.filter(PhieuTiepNhan.bien_so == kw)
         .order_by(PhieuTiepNhan.id.desc())
         .first()
     )
 
+def get_xe_by_bien_so(bien_so):
+    return get_xe_by_tu_khoa(bien_so)
+
+
+def get_ds_goi_y_tra_cuu(session, include_ma=True):
+    cols = (
+        (PhieuTiepNhan.ma_ptn, PhieuTiepNhan.bien_so)
+        if include_ma
+        else (PhieuTiepNhan.bien_so,)
+    )
+    rows = (
+        session.query(*cols, PhieuTiepNhan.id)
+        .order_by(desc(PhieuTiepNhan.id))
+        .all()
+    )
+
+    seen = set()
+    result = []
+    for row in rows:
+        for val in row[:-1]:
+            text = (val or "").strip()
+            key = text.upper()
+            if key and key not in seen:
+                seen.add(key)
+                result.append(text)
+    return result
 
 def them_phieu_tiep_nhan(ten_khach, bien_so, loai_xe, ngay_nhan, mo_ta_loi):
     """Tạo bản ghi mới trong bảng phieu_tiep_nhan và lưu xuống MySQL."""
-    phieu = PhieuTiepNhan(
-        ten_khach=ten_khach.strip(),
-        bien_so=bien_so.strip().upper(),
-        loai_xe=loai_xe.strip(),
-        ngay_nhan=ngay_nhan.strip(),
-        mo_ta_loi=mo_ta_loi.strip(),
-        trang_thai="Đang sửa chữa",
-    )
-    db.session.add(phieu)
-    db.session.commit()
-    return phieu
+    ngay_clean = ngay_nhan.strip()
+    bs_clean = bien_so.strip().upper()
+    for _ in range(3):
+        ma_ptn = generate_ma_ptn(ngay_clean)
+        phieu = PhieuTiepNhan(
+            ma_ptn=ma_ptn,
+            ten_khach=ten_khach.strip(),
+            bien_so=bs_clean,
+            loai_xe=loai_xe.strip(),
+            ngay_nhan=ngay_clean,
+            mo_ta_loi=mo_ta_loi.strip(),
+            trang_thai="Đang sửa chữa",
+        )
+        db.session.add(phieu)
+        try:
+            db.session.commit()
+            return phieu
+        except IntegrityError:
+            db.session.rollback()
+
+    raise RuntimeError("Không thể sinh mã phiếu tiếp nhận duy nhất, vui lòng thử lại.")
 
 
 def cap_nhat_trang_thai_xe(bien_so, trang_thai_moi):
@@ -55,11 +102,15 @@ def cap_nhat_trang_thai_xe(bien_so, trang_thai_moi):
 def dem_xe_theo_ngay(ngay_nhan: str) -> int:
     return PhieuTiepNhan.query.filter_by(ngay_nhan=ngay_nhan).count()
 
-def load_nhan_xe_theo_ngay(ngay_nhan: str = None, bien_so: str = "", tat_ca: bool = False):
+def load_nhan_xe_theo_ngay(ngay_nhan: str = None, tu_khoa: str = "", tat_ca: bool = False):
     query = PhieuTiepNhan.query
 
-    if bien_so:
-        query = query.filter(PhieuTiepNhan.bien_so.ilike(f"%{bien_so}%"))
+    if tu_khoa:
+        kw = tu_khoa.strip().upper()
+        query = query.filter(
+            (PhieuTiepNhan.ma_ptn.ilike(f"%{kw}%"))
+            | (PhieuTiepNhan.bien_so.ilike(f"%{kw}%"))
+        )
     elif not tat_ca and ngay_nhan:
         query = query.filter(PhieuTiepNhan.ngay_nhan == ngay_nhan)
 
@@ -75,28 +126,58 @@ def cap_nhat_trang_thai_by_id(phieu_id: int, trang_thai_moi: str):
 def load_linh_kien(session):
     return session.query(LinhKien).all()
 
-def get_phieu_tiep_nhan_by_bien_so(session, bien_so: str):
+def get_phieu_tiep_nhan_by_tu_khoa(session, tu_khoa: str):
+    if not tu_khoa:
+        return None
+    kw = tu_khoa.strip().upper()
+
+    by_ma = (
+        session.query(PhieuTiepNhan)
+        .filter(PhieuTiepNhan.ma_ptn == kw)
+        .order_by(PhieuTiepNhan.id.desc())
+        .first()
+    )
+    if by_ma:
+        return by_ma
+
     return (
         session.query(PhieuTiepNhan)
-        .filter(PhieuTiepNhan.bien_so.ilike(f"%{bien_so}%"))
+        .filter(PhieuTiepNhan.bien_so.ilike(f"%{kw}%"))
         .order_by(PhieuTiepNhan.id.desc())
         .first()
     )
 
-def load_phieu_sua_chua_by_bien_so(session, bien_so: str):
-    if not bien_so:
+def get_phieu_tiep_nhan_by_bien_so(session, bien_so: str):
+    return get_phieu_tiep_nhan_by_tu_khoa(session, bien_so)
+
+def load_phieu_sua_chua_by_tu_khoa(session, tu_khoa: str):
+    if not tu_khoa:
         return []
-    bs = bien_so.strip().upper()
+    kw = tu_khoa.strip().upper()
+
+    by_ma = (
+        session.query(PhieuSuaChua)
+        .join(PhieuTiepNhan, PhieuSuaChua.phieu_tiep_nhan_id == PhieuTiepNhan.id)
+        .filter(PhieuTiepNhan.ma_ptn == kw)
+        .order_by(PhieuSuaChua.id.desc())
+        .all()
+    )
+    if by_ma:
+        return by_ma
+
     return (
         session.query(PhieuSuaChua)
-        .filter(PhieuSuaChua.bien_so.ilike(f"%{bs}%"))
+        .filter(PhieuSuaChua.bien_so.ilike(f"%{kw}%"))
         .order_by(PhieuSuaChua.id.desc())
         .all()
     )
 
+def load_phieu_sua_chua_by_bien_so(session, bien_so: str):
+    return load_phieu_sua_chua_by_tu_khoa(session, bien_so)
+
 def luu_phieu_sua_chua(session, phieu_tiep_nhan_id: int,
                        bien_so: str, ngay_lap: str, ds_chi_tiet: list, ghi_chu: str =""):
-    tong_tien = 0
+    tong_tien = 0.0
     items_to_save = []
 
     try:
@@ -111,9 +192,6 @@ def luu_phieu_sua_chua(session, phieu_tiep_nhan_id: int,
                 ten = lk.ten_linh_kien if lk else "Linh kiện"
                 return False, f"Linh kiện đã hết hoặc không đủ tồn kho ({ten}). Vui lòng chọn linh kiện khác."
 
-            thanh_tien = lk.don_gia * so_luong
-            tong_tien += thanh_tien
-
             raw_tc = item.get("tien_cong", 0)
             try:
                 tien_cong = max(0.0, float(raw_tc)) if str(raw_tc).strip() != "" else 0.0
@@ -121,7 +199,7 @@ def luu_phieu_sua_chua(session, phieu_tiep_nhan_id: int,
                 tien_cong = 0.0
 
             thanh_tien = lk.don_gia * so_luong
-
+            tong_tien += thanh_tien
             items_to_save.append((lk, so_luong, thanh_tien, tien_cong))
 
         ghi_chu_clean = (ghi_chu or "").strip() or None
