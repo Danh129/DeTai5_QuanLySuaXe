@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Quy định - Quản lý Trung tâm Sửa xe{% endblock %}
+
+{% macro the_quy_dinh(khoa, tieu_de, qd, nhan_nhap, don_vi) %}
+<div class="app-card h-100 d-flex flex-column" id="card-{{ khoa }}">
+    <div class="app-card-header">{{ tieu_de }}</div>
+    <div class="p-3 flex-grow-1">
+        <div class="text-muted small">Giá trị đang áp dụng</div>
+        <div class="fs-2 fw-bold text-primary">
+            <span class="gia-tri">{{ qd.giaTri }}</span>
+            <span class="fs-6 text-muted fw-normal">{{ qd.donVi }}</span>
+        </div>
+        <div class="small">Ngày áp dụng:
+            <strong class="ngay-ap-dung">{{ qd.ngayApDung or "Chưa lưu, đang dùng mặc định" }}</strong>
+        </div>
+        <div class="small">Người cập nhật:
+            <strong class="nguoi-cap-nhat">{{ qd.nguoiCapNhat or "-" }}</strong>
+        </div>
+        {{ caller() }}
+    </div>
+    <div class="p-3 border-top">
+        <button type="button" class="btn btn-primary fw-semibold btn-thay-doi">Thay đổi</button>
+        <form class="form-quy-dinh d-none" data-api="/api/quy-dinh/{{ khoa }}" data-loai="{{ khoa }}" novalidate>
+            <div class="alert alert-danger py-2 loi-chung d-none" role="alert"></div>
+            <label class="form-label fw-semibold" for="inp-{{ khoa }}">{{ nhan_nhap }}</label>
+            <div class="input-group mb-2">
+                <input type="text" inputmode="{{ 'decimal' if khoa == 'vat' else 'numeric' }}"
+                       class="form-control" id="inp-{{ khoa }}" name="giaTri" autocomplete="off">
+                <span class="input-group-text">{{ don_vi }}</span>
+            </div>
+            <button type="submit" class="btn btn-primary fw-semibold">Lưu</button>
+            <button type="button" class="btn btn-outline-secondary btn-huy">Hủy</button>
+        </form>
+    </div>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="page-title-row">
+    <h2 class="fw-bold text-uppercase mb-0 fs-4">Quản lý quy định</h2>
+</div>
+
+<div id="khu-thong-bao" aria-live="polite"></div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        {% call the_quy_dinh("vat", "Thuế VAT", vat, "Thuế VAT mới (0 - 100)", "%") %}
+        <div class="small text-muted mt-2">Áp dụng cho hóa đơn lập từ thời điểm lưu.</div>
+        {% endcall %}
+    </div>
+    <div class="col-lg-6">
+        {% call the_quy_dinh("max-xe", "Số xe tiếp nhận tối đa trong ngày", max_xe_qd, "Giới hạn mới", "xe/ngày") %}
+        <div class="border p-2 mt-2 bg-light small">
+            Đã tiếp nhận hôm nay: <strong id="so-xe-hom-nay">{{ so_xe_hom_nay }}</strong> xe
+        </div>
+        {% endcall %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/quanly_chung.js') }}"></script>
+<script src="{{ url_for('static', filename='js/quydinh.js') }}"></script>
+{% endblock %}

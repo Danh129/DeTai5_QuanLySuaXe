@@ -109,7 +109,7 @@
         <i class="bi bi-lock-fill me-1"></i>
         {{ ly_do_khoa_psc }}
     </div>
-    {% if ma_hd_lien_quan %}
+    {% if ma_hd_lien_quan and duoc_truy_cap('thanh_toan') %}
     <div class="d-flex gap-2">
         <a href="{{ url_for('thanh_toan', ma_hd=ma_hd_lien_quan) }}" class="btn btn-sm btn-primary text-nowrap">
             Xem / In hóa đơn {{ ma_hd_lien_quan }}
@@ -221,7 +221,8 @@
                         {% if psc.da_thanh_toan or psc.trang_thai in ['Đã hoàn tất', 'Đã thanh toán'] %}
                             <div class="d-flex align-items-center justify-content-between gap-2">
                                 <span class="badge bg-success">{{ psc.trang_thai }}</span>
-                                {% if psc.ma_hd %}
+                                {% if not duoc_truy_cap('thanh_toan') %}
+                                {% elif psc.ma_hd %}
                                     <a href="{{ url_for('thanh_toan', ma_hd=psc.ma_hd) }}"
                                        class="btn btn-sm btn-outline-primary text-nowrap">
                                         Xem / In {{ psc.ma_hd }}

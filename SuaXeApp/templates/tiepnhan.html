@@ -126,7 +126,7 @@
                     <td class="fw-semibold">{{ xe.ma_ptn }}</td>
                     <td>{{ xe.ten_khach }}</td>
                     <td>
-                        {% if xe.trang_thai in ['Đã hoàn tất', 'Đã thanh toán'] %}
+                        {% if xe.trang_thai in ['Đã hoàn tất', 'Đã thanh toán'] or not duoc_truy_cap('phieu_sua_chua') %}
                             <span class="fw-semibold text-muted">{{ xe.bien_so }}</span>
                         {% else %}
                             <a href="{{ url_for('phieu_sua_chua', bien_so=xe.ma_ptn) }}"
