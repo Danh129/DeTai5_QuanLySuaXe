@@ -273,6 +273,7 @@ def phieu_sua_chua():
         )
 
     ds_linh_kien = dao.load_linh_kien_for_ui()
+    ds_danh_muc_loi = dao.load_danh_muc_loi_for_ui()
     ds_goi_y_tra_cuu = dao.get_ds_goi_y_tra_cuu(
         include_ma=True, chi_chua_hoan_tat=True
     )
@@ -283,6 +284,7 @@ def phieu_sua_chua():
         xe_info=xe_info,
         ds_linh_kien=ds_linh_kien,
         ds_phieu_sua_chua=ds_phieu_sua_chua,
+        ds_danh_muc_loi=ds_danh_muc_loi,
         msg=msg,
         error=error,
         ds_goi_y_tra_cuu=ds_goi_y_tra_cuu,
