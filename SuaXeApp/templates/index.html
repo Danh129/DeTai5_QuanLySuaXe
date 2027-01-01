@@ -1,96 +1,67 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản Lý Trung Tâm Sửa Xe</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background-color: #eef3f8;
-      color: #1e293b;
-    }
-    .topbar {
-      background-color: #dce8f2;
-      padding: 14px 24px;
-      border-bottom: 1px solid #c5d6e6;
-      text-align: center;
-    }
-    .topbar h1 {
-      margin: 0;
-      font-size: 22px;
-      letter-spacing: 3px;
-      color: #0b3b2e;
-      font-weight: 700;
-    }
-    .layout {
-      display: flex;
-      min-height: calc(100vh - 55px);
-    }
-    .sidebar {
-      width: 210px;
-      background-color: #ffffff;
-      padding: 18px 12px;
-      border-right: 1px solid #e2e8f0;
-      flex-shrink: 0;
-    }
-    .menu-item {
-      display: block;
-      padding: 10px 14px;
-      margin-bottom: 6px;
-      border-radius: 6px;
-      color: #1e293b;
-      text-decoration: none;
-      font-size: 16px;
-    }
-    .menu-item.active {
-      background-color: #dbeafe;
-      color: #1d4ed8;
-      font-weight: 600;
-    }
-    .menu-item:hover {
-      background-color: #f1f5f9;
-    }
-    .content {
-      flex: 1;
-      padding: 20px 28px;
-    }
-    @media (max-width: 900px) {
-      .layout {
-        flex-direction: column;
-      }
-      .sidebar {
-        width: 100%;
-      }
-    }
-  </style>
-</head>
-<body>
-  <div class="topbar">
-    <h1>QUẢN LÝ TRUNG TÂM SỬA XE</h1>
-  </div>
+{% extends "base.html" %}
+{% block title %}Trang chủ - Quản lý Trung tâm Sửa xe{% endblock %}
 
-  <div class="layout">
-    <aside class="sidebar">
-      <a href="/tiep-nhan" class="menu-item">Tiếp nhận xe</a>
-      <a href="/phieu-sua-chua" class="menu-item">Phiếu sửa chữa</a>
-      <a href="#" class="menu-item">Thanh toán</a>
-      <a href="#" class="menu-item">Thống kê/Báo cáo</a>
-      <a href="#" class="menu-item">Quy định</a>
-      <a href="#" class="menu-item">Quản lý kho</a>
-    </aside>
+{% block content %}
+<div class="page-title-row">
+    <div class="d-flex align-items-center gap-2">
+        <h2 class="fw-bold text-uppercase mb-0 fs-4">Tổng quan hệ thống</h2>
+    </div>
+    <span class="badge bg-primary px-3 py-2 fs-6">
+        Giới hạn tiếp nhận: {{ Max_xe }} xe / ngày
+    </span>
+</div>
 
-    <!-- Trang chủ để trống chờ chọn chức năng -->
-    <main class="content">
-      <div class="home-banner">
-        <h2>Chào mừng đến với hệ thống Quản lý trung tâm sửa xe</h2>
-        <p>Chọn chức năng dựa vào chức vụ của bạn.</p>
-      </div>
-    </main>
-  </div>
-</body>
-</html>
+<div class="app-card p-4 mb-4" style="background-color: #eef4ff;">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+            <h4 class="fw-bold text-primary mb-1">Trung tâm sửa chữa và bảo dưỡng </h4>
+            <p class="text-muted mb-0">
+                Chọn chức năng trên thanh bên trái hoặc thao tác nhanh ở các khung bên dưới.
+            </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <a href="{{ url_for('tiepnhan') }}" class="btn btn-primary fw-semibold px-4">
+                Tiếp nhận xe ngay
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6 col-xl-4">
+        <div class="app-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="fw-bold text-primary fs-5 mb-2">Tiếp nhận xe</div>
+                <p class="text-muted small mb-3">
+                    Lập phiếu tiếp nhận, kiểm tra giới hạn xe trong ngày và đối chiếu biển số.
+                </p>
+            </div>
+            <a href="{{ url_for('tiepnhan') }}" class="btn btn-primary btn-sm align-self-start">Mở trang</a>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="app-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="fw-bold text-primary fs-5 mb-2">Phiếu sửa chữa</div>
+                <p class="text-muted small mb-3">
+                    Tra cứu phiếu, chọn hạng mục/linh kiện, tính tiền công và cập nhật trạng thái xe.
+                </p>
+            </div>
+            <a href="{{ url_for('phieu_sua_chua') }}" class="btn btn-primary btn-sm align-self-start">Mở trang</a>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-4">
+        <div class="app-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="fw-bold text-primary fs-5 mb-2">Thống kê / Báo cáo</div>
+                <p class="text-muted small mb-3">
+                    Xem biểu đồ doanh thu, tỷ lệ loại xe, tần suất lỗi, lưu báo cáo và xuất CSV.
+                </p>
+            </div>
+            <a href="{{ url_for('thong_ke') }}" class="btn btn-primary btn-sm align-self-start">Mở trang</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -94,7 +94,7 @@ function capNhatDong(tr, thongBaoVuotTon = false) {
     if (inpSoLuong) inpSoLuong.value = 0;
   }
 
-  if (item && soLuong <= 0) {
+  if (item && tonGoc <= 0) {
     if (thongBaoVuotTon) {
       alert(`"${item.ten_linh_kien}" đã hết tồn kho, vui lòng chọn linh kiện thay thế khác.`);
     }
@@ -126,7 +126,7 @@ function tinhTongTien() {
   tbody.querySelectorAll("tr").forEach((tr) => {
     const chiPhi = capNhatDong(tr, false);
     const tienCong = parseSo(tr.querySelector(".inp-tien-cong")?.value);
-    tong += chiPhi;
+    tong += chiPhi + tienCong;
   });
   lblTongCong.textContent = formatTien(tong);
   return tong;

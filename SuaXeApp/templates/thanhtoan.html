@@ -1,0 +1,567 @@
+{% extends "base.html" %}
+{% block title %}Thanh toán & Lập hóa đơn - Quản lý Trung tâm Sửa xe{% endblock %}
+
+{% block extra_head %}
+<style>
+    .info-box {
+        background-color: #ffffff;
+        color: #212529;
+        padding: 14px 20px;
+        border: 1px solid #dee2e6;
+        margin-bottom: 16px;
+    }
+    .info-box .meta-label {
+        color: #6c757d;
+        font-weight: 600;
+        margin-right: 4px;
+    }
+    .info-box strong {
+        color: #0f3554;
+    }
+    .invoice-sheet {
+        background-color: #ffffff;
+        border: 1px solid #000000;
+        padding: 24px;
+        max-width: 820px;
+        margin: 0 auto 20px auto;
+    }
+    .qr-panel {
+        border: 1px solid #0d6efd;
+        background-color: #f8fbff;
+        padding: 14px;
+        margin-bottom: 12px;
+    }
+    .qr-img-wrap {
+        background-color: #ffffff;
+        border: 1px solid #dee2e6;
+        padding: 8px;
+        display: inline-block;
+    }
+    .qr-img-wrap img {
+        width: 220px;
+        max-width: 100%;
+        height: auto;
+        display: block;
+    }
+    @media print {
+        body * { visibility: hidden; }
+        #hoa-don-in, #hoa-don-in * { visibility: visible; }
+        #hoa-don-in {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            max-width: none;
+            border: none;
+            padding: 10px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-title-row no-print">
+    <h2 class="fw-bold text-uppercase mb-0 fs-4">Thanh toán &amp; Lập hóa đơn</h2>
+
+    <form method="get" action="{{ url_for('thanh_toan') }}" class="d-flex gap-1">
+        <input type="text" name="q" class="form-control" style="width: 240px;"
+               value="{{ tu_khoa }}" placeholder="Tìm mã PSC, PTN, biển số...">
+        <button type="submit" class="btn btn-primary" title="Tìm kiếm">
+            <i class="bi bi-search"></i>
+        </button>
+        {% if tu_khoa %}
+            <a href="{{ url_for('thanh_toan') }}" class="btn btn-outline-secondary">Xóa</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if msg %}
+    <div class="alert alert-success alert-dismissible fade show no-print">
+        {{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+{% endif %}
+{% if error %}
+    <div class="alert alert-danger alert-dismissible fade show no-print">
+        {{ error }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+{% endif %}
+
+<!-- KHU VỰC 1A: XEM & IN HÓA ĐƠN ĐÃ THANH TOÁN -->
+{% if hoa_don %}
+<div id="hoa-don-in" class="invoice-sheet">
+    <div class="text-center border-bottom border-dark pb-3 mb-3">
+        <h4 class="fw-bold text-uppercase mb-1">Trung tâm sửa chữa &amp; bảo dưỡng xe máy</h4>
+        <div class="small text-muted">HÓA ĐƠN THANH TOÁN DỊCH VỤ</div>
+        <div class="fw-bold text-primary mt-1">Số HĐ: {{ hoa_don.ma_hd }}</div>
+    </div>
+
+    <div class="row gy-1 mb-3 small">
+        <div class="col-md-6"><strong>Khách hàng:</strong> {{ hoa_don.ten_khach }}</div>
+        <div class="col-md-6"><strong>Ngày lập:</strong> {{ hoa_don.ngay_lap }}</div>
+        <div class="col-md-6"><strong>Biển số xe:</strong> {{ hoa_don.bien_so }} ({{ hoa_don.loai_xe }})</div>
+        <div class="col-md-6"><strong>Thu ngân:</strong> {{ hoa_don.thu_ngan }}</div>
+        <div class="col-md-6"><strong>Mã PSC:</strong> {{ hoa_don.ma_psc }} (PTN: {{ hoa_don.ma_ptn }})</div>
+        <div class="col-md-6"><strong>Phương thức:</strong> {{ hoa_don.phuong_thuc }}</div>
+    </div>
+
+    <table class="table table-bordered table-sm align-middle mb-3">
+        <thead class="table-light">
+        <tr>
+            <th style="width: 50px;">STT</th>
+            <th>Nội dung / Linh kiện</th>
+            <th class="text-center" style="width: 70px;">ĐVT</th>
+            <th class="text-center" style="width: 60px;">SL</th>
+            <th class="text-end" style="width: 120px;">Đơn giá</th>
+            <th class="text-end" style="width: 130px;">Thành tiền</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% set stt = namespace(n=0) %}
+        {% for c in hoa_don.ds_cong %}
+            {% set stt.n = stt.n + 1 %}
+            <tr>
+                <td class="text-center">{{ stt.n }}</td>
+                <td>[Tiền công] {{ c.noi_dung }}</td>
+                <td class="text-center">Lần</td>
+                <td class="text-center">1</td>
+                <td class="text-end">{{ c.tien_cong | vnd }}</td>
+                <td class="text-end">{{ c.tien_cong | vnd }}</td>
+            </tr>
+        {% endfor %}
+        {% for lk in hoa_don.ds_linh_kien %}
+            {% set stt.n = stt.n + 1 %}
+            <tr>
+                <td class="text-center">{{ stt.n }}</td>
+                <td>{{ lk.ten_lk }}</td>
+                <td class="text-center">{{ lk.don_vi_tinh }}</td>
+                <td class="text-center">{{ lk.so_luong }}</td>
+                <td class="text-end">{{ lk.don_gia | vnd }}</td>
+                <td class="text-end">{{ lk.thanh_tien | vnd }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="row justify-content-end">
+        <div class="col-md-6">
+            <table class="table table-sm table-borderless mb-0">
+                <tr>
+                    <td>Tổng tiền trước thuế:</td>
+                    <td class="text-end fw-semibold">{{ hoa_don.tong_truoc_thue | vnd }}</td>
+                </tr>
+                <tr>
+                    <td>Thuế VAT ({{ hoa_don.ty_le_vat }}%):</td>
+                    <td class="text-end">{{ hoa_don.tien_vat | vnd }}</td>
+                </tr>
+                <tr class="border-top border-dark">
+                    <td class="fw-bold fs-6">TỔNG THANH TOÁN:</td>
+                    <td class="text-end fw-bold fs-6 text-primary">{{ hoa_don.tong_thanh_toan | vnd }}</td>
+                </tr>
+                <tr>
+                    <td>Tiền khách đưa:</td>
+                    <td class="text-end">{{ hoa_don.tien_khach_dua | vnd }}</td>
+                </tr>
+                <tr>
+                    <td>Tiền thừa trả khách:</td>
+                    <td class="text-end">{{ hoa_don.tien_thua | vnd }}</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="text-center mt-4 pt-2 border-top d-flex justify-content-center gap-2 no-print">
+        <button type="button" class="btn btn-primary fw-semibold" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i> In hóa đơn / Xuất PDF
+        </button>
+        <a href="{{ url_for('thanh_toan') }}" class="btn btn-outline-secondary">
+            Quay lại danh sách
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- KHU VỰC 1B: FORM LẬP HÓA ĐƠN CHO PHIẾU ĐANG CHỌN -->
+{% if phieu_chon %}
+<div class="info-box no-print">
+    <div class="row gy-2">
+        <div class="col-md-3">
+            <span class="meta-label">Mã PSC:</span>
+            <strong>{{ phieu_chon.ma_psc }}</strong>
+        </div>
+        <div class="col-md-3">
+            <span class="meta-label">Mã PTN:</span>
+            <strong>{{ phieu_chon.ma_ptn }}</strong>
+        </div>
+        <div class="col-md-3">
+            <span class="meta-label">Chủ xe:</span>
+            <strong>{{ phieu_chon.ten_khach }}</strong>
+        </div>
+        <div class="col-md-3">
+            <span class="meta-label">Biển số:</span>
+            <strong>{{ phieu_chon.bien_so }}</strong>
+        </div>
+        <div class="col-md-3">
+            <span class="meta-label">Loại xe:</span>
+            <strong>{{ phieu_chon.loai_xe }}</strong>
+        </div>
+        <div class="col-md-3">
+            <span class="meta-label">Ngày sửa:</span>
+            <strong>{{ phieu_chon.ngay_sua }}</strong>
+        </div>
+        <div class="col-md-6">
+            <span class="meta-label">Trạng thái:</span>
+            <span class="badge bg-primary">{{ phieu_chon.trang_thai }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4 no-print">
+    <div class="col-lg-7">
+        <div class="app-card h-100">
+            <div class="app-card-header">Chi tiết dịch vụ &amp; linh kiện</div>
+            <div class="p-3 table-responsive">
+                <table class="table table-bordered table-slate table-sm align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th style="width: 50px;">STT</th>
+                        <th>Hạng mục / Linh kiện</th>
+                        <th class="text-center" style="width: 60px;">SL</th>
+                        <th class="text-end" style="width: 115px;">Đơn giá</th>
+                        <th class="text-end" style="width: 120px;">Thành tiền</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% set stt = namespace(n=0) %}
+                    {% for c in phieu_chon.ds_cong %}
+                        {% set stt.n = stt.n + 1 %}
+                        <tr>
+                            <td class="text-center">{{ stt.n }}</td>
+                            <td>[Công] {{ c.noi_dung }}</td>
+                            <td class="text-center">1</td>
+                            <td class="text-end">{{ c.tien_cong | vnd }}</td>
+                            <td class="text-end fw-semibold">{{ c.tien_cong | vnd }}</td>
+                        </tr>
+                    {% endfor %}
+                    {% for lk in phieu_chon.ds_linh_kien %}
+                        {% set stt.n = stt.n + 1 %}
+                        <tr>
+                            <td class="text-center">{{ stt.n }}</td>
+                            <td>{{ lk.ten_lk }} ({{ lk.don_vi_tinh }})</td>
+                            <td class="text-center">{{ lk.so_luong }}</td>
+                            <td class="text-end">{{ lk.don_gia | vnd }}</td>
+                            <td class="text-end fw-semibold">{{ lk.thanh_tien | vnd }}</td>
+                        </tr>
+                    {% else %}
+                        {% if not phieu_chon.ds_cong %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">Chưa có hạng mục chi tiết.</td></tr>
+                        {% endif %}
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="app-card h-100">
+            <div class="app-card-header">Thông tin lập hóa đơn</div>
+            <div class="p-3">
+                <form method="post" action="{{ url_for('thanh_toan') }}" id="form-thanh-toan">
+                    <input type="hidden" name="ma_psc" value="{{ phieu_chon.ma_psc }}">
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">Mã hóa đơn gợi ý</label>
+                            <input type="text" class="form-control form-control-sm bg-light fw-bold"
+                                   value="{{ ma_hd_goi_y }}" readonly>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">Thuế VAT (%)</label>
+                            <input type="number" name="ty_le_vat" id="inp-vat"
+                                   class="form-control form-control-sm" min="0" max="100" step="0.5" value="10">
+                        </div>
+                    </div>
+
+                    <div class="border p-2 mb-3 bg-light small">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Tiền công sửa chữa:</span>
+                            <span>{{ phieu_chon.tong_tien_cong | vnd }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Tiền linh kiện:</span>
+                            <span>{{ phieu_chon.tong_tien_linh_kien | vnd }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1 border-top pt-1">
+                            <span class="fw-semibold">Tổng trước thuế:</span>
+                            <span class="fw-semibold">{{ phieu_chon.tong_truoc_thue | vnd }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Tiền VAT:</span>
+                            <span id="txt-vat">0 ₫</span>
+                        </div>
+                        <div class="d-flex justify-content-between border-top pt-1 fs-6 fw-bold text-primary">
+                            <span>Tổng thanh toán:</span>
+                            <span id="txt-tong-tt">0 ₫</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Phương thức thanh toán</label>
+                        <select name="phuong_thuc" id="sel-phuong-thuc" class="form-select form-select-sm">
+                            <option value="Tiền mặt">Tiền mặt</option>
+                            <option value="Chuyển khoản">Chuyển khoản</option>
+                            <option value="Thẻ / POS">Thẻ / POS</option>
+                        </select>
+                    </div>
+
+                    <!-- KHỐI TIỀN MẶT / POS -->
+                    <div id="box-tien-mat">
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-semibold mb-0">Tiền khách đưa (VNĐ)</label>
+                                <button type="button" id="btn-du-tien" class="btn btn-link btn-sm p-0 text-decoration-none">
+                                    Nhập đủ tiền
+                                </button>
+                            </div>
+                            <input type="number" name="tien_khach_dua" id="inp-khach-dua"
+                                   class="form-control form-control-sm" min="0" step="1000" value="0">
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-3 small">
+                            <span class="fw-semibold">Tiền thừa trả khách:</span>
+                            <span id="txt-tien-thua" class="fw-bold text-success">0 ₫</span>
+                        </div>
+                    </div>
+
+                    <!-- KHỐI MÃ QR CHUYỂN KHOẢN -->
+                    <div id="box-vietqr" class="qr-panel d-none">
+                        <div class="text-center mb-2">
+                            <div class="fw-bold text-primary small text-uppercase mb-2">
+                                Quét mã QR để chuyển khoản (MoMo / ZaloPay / Ngân hàng)
+                            </div>
+                            <div class="qr-img-wrap">
+                                <img id="img-vietqr" src="" alt="Mã QR chuyển khoản">
+                            </div>
+                        </div>
+
+                        <div class="small bg-white border p-2">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Ngân hàng / STK:</span>
+                                <strong>{{ vietqr_cfg.BANK_ID }} - {{ vietqr_cfg.ACCOUNT_NO }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Chủ tài khoản:</span>
+                                <strong>{{ vietqr_cfg.ACCOUNT_NAME }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Số tiền:</span>
+                                <strong class="text-primary" id="qr-so-tien">0 ₫</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Nội dung CK:</span>
+                                <strong class="text-danger">SUAXE {{ phieu_chon.ma_psc }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" id="btn-xac-nhan-tt" class="btn btn-primary w-100 fw-semibold">
+                            Xác nhận thanh toán &amp; Lập hóa đơn
+                        </button>
+                        <a href="{{ url_for('thanh_toan') }}" class="btn btn-outline-secondary">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- KHU VỰC 2: DANH SÁCH PHIẾU SỬA CHỮA CHỜ THANH TOÁN -->
+<div class="app-card mb-3 no-print">
+    <div class="app-card-header d-flex justify-content-between align-items-center">
+        <span>Danh sách phiếu sửa chữa chờ thanh toán</span>
+        <span class="badge bg-primary">{{ ds_cho_tt | length }} phiếu</span>
+    </div>
+    <div class="p-3 table-responsive">
+        <table class="table table-bordered table-hover table-slate table-sm align-middle mb-0">
+            <thead>
+            <tr>
+                <th>Mã PSC</th>
+                <th>Mã PTN</th>
+                <th>Biển số</th>
+                <th>Khách hàng</th>
+                <th>Ngày sửa</th>
+                <th>Trạng thái</th>
+                <th class="text-end">Tạm tính (trước thuế)</th>
+                <th class="text-center" style="width: 120px;">Thao tác</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for p in ds_cho_tt %}
+                <tr>
+                    <td class="fw-semibold">{{ p.ma_psc }}</td>
+                    <td>{{ p.ma_ptn }}</td>
+                    <td class="fw-semibold">{{ p.bien_so }}</td>
+                    <td>{{ p.ten_khach }}</td>
+                    <td>{{ p.ngay_sua }}</td>
+                    <td><span class="badge bg-primary">{{ p.trang_thai }}</span></td>
+                    <td class="text-end fw-semibold">{{ p.tong_truoc_thue | vnd }}</td>
+                    <td class="text-center">
+                        <a href="{{ url_for('thanh_toan', ma_psc=p.ma_psc) }}" class="btn btn-sm btn-primary">
+                            Thanh toán
+                        </a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-3">
+                        Không có phiếu sửa chữa nào đang chờ thanh toán.
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- KHU VỰC 3: LỊCH SỬ HÓA ĐƠN ĐÃ THANH TOÁN -->
+<div class="app-card no-print">
+    <div class="app-card-header">Lịch sử hóa đơn đã thanh toán</div>
+    <div class="p-3 table-responsive">
+        <table class="table table-bordered table-hover table-slate table-sm align-middle mb-0">
+            <thead>
+            <tr>
+                <th>Mã HĐ</th>
+                <th>Mã PSC</th>
+                <th>Biển số</th>
+                <th>Khách hàng</th>
+                <th>Ngày lập</th>
+                <th>Phương thức</th>
+                <th class="text-end">Tổng thanh toán</th>
+                <th class="text-center" style="width: 110px;">Thao tác</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for h in lich_su_hd %}
+                <tr>
+                    <td class="fw-semibold text-primary">{{ h.ma_hd }}</td>
+                    <td>{{ h.ma_psc }}</td>
+                    <td>{{ h.bien_so }}</td>
+                    <td>{{ h.ten_khach }}</td>
+                    <td>{{ h.ngay_lap }}</td>
+                    <td>{{ h.phuong_thuc }}</td>
+                    <td class="text-end fw-bold">{{ h.tong_thanh_toan | vnd }}</td>
+                    <td class="text-center">
+                        <a href="{{ url_for('thanh_toan', ma_hd=h.ma_hd) }}" class="btn btn-sm btn-outline-primary">
+                            Xem / In
+                        </a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-3">Chưa có hóa đơn nào.</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if phieu_chon %}
+<script>
+    const MA_PSC = {{ phieu_chon.ma_psc | tojson }};
+    const TONG_TRUOC_THUE = {{ phieu_chon.tong_truoc_thue | tojson }};
+    const VIETQR_CFG = {{ vietqr_cfg | tojson }};
+
+    const inpVat = document.getElementById("inp-vat");
+    const txtVat = document.getElementById("txt-vat");
+    const txtTongTt = document.getElementById("txt-tong-tt");
+    const selPt = document.getElementById("sel-phuong-thuc");
+    const boxTienMat = document.getElementById("box-tien-mat");
+    const boxVietQr = document.getElementById("box-vietqr");
+    const imgVietQr = document.getElementById("img-vietqr");
+    const qrSoTien = document.getElementById("qr-so-tien");
+    const inpKhachDua = document.getElementById("inp-khach-dua");
+    const txtTienThua = document.getElementById("txt-tien-thua");
+    const btnDuTien = document.getElementById("btn-du-tien");
+    const btnXacNhan = document.getElementById("btn-xac-nhan-tt");
+
+    function vnd(n) {
+        return Number(n || 0).toLocaleString("vi-VN") + " ₫";
+    }
+
+    function getTongThanhToan() {
+        const vatRate = Math.min(100, Math.max(0, parseFloat(inpVat.value || "0")));
+        const tienVat = Math.round((TONG_TRUOC_THUE * vatRate) / 100);
+        return { tienVat, tong: Math.round(TONG_TRUOC_THUE + tienVat) };
+    }
+
+    function capNhatAnhVietQr(tong) {
+        const noiDung = `SUAXE ${MA_PSC}`;
+        imgVietQr.src =
+            `https://img.vietqr.io/image/${encodeURIComponent(VIETQR_CFG.BANK_ID)}-${encodeURIComponent(VIETQR_CFG.ACCOUNT_NO)}-${encodeURIComponent(VIETQR_CFG.TEMPLATE)}.png` +
+            `?amount=${tong}&addInfo=${encodeURIComponent(noiDung)}&accountName=${encodeURIComponent(VIETQR_CFG.ACCOUNT_NAME)}`;
+        qrSoTien.textContent = vnd(tong);
+    }
+
+    function capNhatTinhToan() {
+        const { tienVat, tong } = getTongThanhToan();
+        txtVat.textContent = vnd(tienVat);
+        txtTongTt.textContent = vnd(tong);
+
+        if (selPt.value === "Chuyển khoản") {
+            boxTienMat.classList.add("d-none");
+            boxVietQr.classList.remove("d-none");
+            inpKhachDua.value = tong;
+            capNhatAnhVietQr(tong);
+            btnXacNhan.disabled = tong <= 0;
+        } else {
+            boxVietQr.classList.add("d-none");
+            boxTienMat.classList.remove("d-none");
+
+            if (selPt.value !== "Tiền mặt") {
+                inpKhachDua.value = tong;
+                inpKhachDua.readOnly = true;
+                btnDuTien.classList.add("d-none");
+                txtTienThua.textContent = vnd(0);
+                txtTienThua.classList.remove("text-danger");
+                txtTienThua.classList.add("text-success");
+                btnXacNhan.disabled = tong <= 0;
+            } else {
+                inpKhachDua.readOnly = false;
+                btnDuTien.classList.remove("d-none");
+                const khachDua = parseFloat(inpKhachDua.value || "0");
+                const thua = khachDua - tong;
+                if (thua < 0) {
+                    txtTienThua.textContent = "Thiếu " + vnd(Math.abs(thua));
+                    txtTienThua.classList.remove("text-success");
+                    txtTienThua.classList.add("text-danger");
+                    btnXacNhan.disabled = true;
+                } else {
+                    txtTienThua.textContent = vnd(thua);
+                    txtTienThua.classList.remove("text-danger");
+                    txtTienThua.classList.add("text-success");
+                    btnXacNhan.disabled = tong <= 0;
+                }
+            }
+        }
+    }
+
+    btnDuTien.addEventListener("click", () => {
+        inpKhachDua.value = getTongThanhToan().tong;
+        capNhatTinhToan();
+    });
+    inpVat.addEventListener("input", capNhatTinhToan);
+    selPt.addEventListener("change", capNhatTinhToan);
+    inpKhachDua.addEventListener("input", capNhatTinhToan);
+
+    inpKhachDua.value = getTongThanhToan().tong;
+    capNhatTinhToan();
+</script>
+{% endif %}
+{% endblock %}

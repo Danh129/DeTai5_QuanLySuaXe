@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}Thống kê Báo cáo - Quản lý Trung tâm Sửa xe{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-title-row">
+    <div class="d-flex align-items-center gap-3">
+        <div>
+            <h2 class="fw-bold text-uppercase mb-0 fs-4">Thống kê Báo cáo</h2>
+            <small class="text-muted">Kỳ: {{ tu_ngay }} đến {{ den_ngay }} | Năm {{ nam }}</small>
+        </div>
+    </div>
+    <div class="d-flex gap-2 no-print">
+        <a class="btn btn-outline-primary"
+           href="{{ url_for('xuat_bao_cao_csv', tu_ngay=tu_ngay, den_ngay=den_ngay, nam=nam, period=period) }}">
+            Xuất CSV (Excel)
+        </a>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+            In / Lưu PDF
+        </button>
+    </div>
+</div>
+
+{% if msg %}
+    <div class="alert alert-success alert-dismissible fade show no-print">
+        {{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+{% endif %}
+{% if error %}
+    <div class="alert alert-danger alert-dismissible fade show no-print">
+        {{ error }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+{% endif %}
+
+<div class="app-card p-3 mb-3 no-print">
+    <form method="get" action="{{ url_for('thong_ke') }}" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Từ ngày</label>
+            <input type="date" name="tu_ngay" class="form-control form-control-sm" value="{{ tu_ngay }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Đến ngày</label>
+            <input type="date" name="den_ngay" class="form-control form-control-sm" value="{{ den_ngay }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Năm doanh thu</label>
+            <select name="nam" class="form-select form-select-sm">
+                {% for y in ds_nam %}
+                    <option value="{{ y }}" {% if y == nam %}selected{% endif %}>Năm {{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Chu kỳ</label>
+            <select name="period" class="form-select form-select-sm">
+                <option value="month" {% if period =='month' %}selected{% endif %}>Theo tháng</option>
+                <option value="quarter" {% if period =='quarter' %}selected{% endif %}>Theo quý</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold">Xem thống kê</button>
+        </div>
+    </form>
+
+    <hr class="my-2">
+
+    <form method="post" action="{{ url_for('thong_ke') }}" class="row g-2 align-items-center">
+        <input type="hidden" name="action" value="luu_bao_cao">
+        <input type="hidden" name="tu_ngay" value="{{ tu_ngay }}">
+        <input type="hidden" name="den_ngay" value="{{ den_ngay }}">
+        <input type="hidden" name="nam" value="{{ nam }}">
+        <input type="hidden" name="period" value="{{ period }}">
+        <div class="col-md-6">
+            <input type="text" name="loai_bao_cao" class="form-control form-control-sm"
+                   placeholder="Tên báo cáo (VD: Báo cáo doanh thu Quý 1/{{ nam }})">
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold">Lưu vào BaoCaoThongKe</button>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="app-card p-3 h-100">
+            <div class="text-muted small">Tổng doanh thu (đã VAT)</div>
+            <div class="fs-5 fw-bold text-primary">{{ tong_quan.tong_doanh_thu | vnd }}</div>
+            <small class="text-muted">VAT: {{ tong_quan.tong_vat | vnd }}</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card p-3 h-100">
+            <div class="text-muted small">Số hóa đơn đã thanh toán</div>
+            <div class="fs-5 fw-bold text-primary">{{ tong_quan.so_hoa_don }}</div>
+            <small class="text-muted">Trước thuế: {{ tong_quan.doanh_thu_truoc_thue | vnd }}</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card p-3 h-100">
+            <div class="text-muted small">Lượt xe tiếp nhận</div>
+            <div class="fs-5 fw-bold text-primary">{{ tong_quan.so_luot_tiep_nhan }}</div>
+            <small class="text-muted">{{ tu_ngay }} - {{ den_ngay }}</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="app-card p-3 h-100">
+            <div class="text-muted small">Phiếu sửa chữa đã lập</div>
+            <div class="fs-5 fw-bold text-primary">{{ tong_quan.so_phieu_sua }}</div>
+            <small class="text-muted">Theo ngày sửa chữa</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-8">
+        <div class="app-card h-100">
+            <div class="app-card-header">Doanh thu năm {{ nam }}</div>
+            <div class="p-3"><canvas id="chartDoanhThu" height="110"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="app-card h-100">
+            <div class="app-card-header">Tỷ lệ lượt sửa theo Loại xe</div>
+            <div class="p-3">
+                <canvas id="chartLoaiXe" height="180"></canvas>
+                <table class="table table-bordered table-slate table-sm mt-3 mb-0">
+                    <thead><tr><th>Loại xe</th><th class="text-end">Số lượt</th><th class="text-end">Tỷ lệ</th></tr></thead>
+                    <tbody>
+                    {% for lx in ds_loai_xe %}
+                        <tr>
+                            <td>{{ lx.ten_loai_xe }}</td>
+                            <td class="text-end">{{ lx.so_luot }}</td>
+                            <td class="text-end">{{ lx.ty_le }}%</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="app-card h-100">
+            <div class="app-card-header">Tần suất lỗi thường gặp</div>
+            <div class="p-3">
+                <canvas id="chartLoi" height="120"></canvas>
+                <table class="table table-bordered table-slate table-sm mt-3 mb-0">
+                    <thead><tr><th>Mã</th><th>Tên lỗi</th><th class="text-end">Số lần</th><th class="text-end">Tiền công</th></tr></thead>
+                    <tbody>
+                    {% for l in ds_loi %}
+                        <tr>
+                            <td>{{ l.ma_loi }}</td>
+                            <td>{{ l.ten_loi }}</td>
+                            <td class="text-end">{{ l.so_lan }}</td>
+                            <td class="text-end">{{ l.tong_tien_cong | vnd }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4" class="text-center text-muted">Chưa có dữ liệu.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="app-card h-100">
+            <div class="app-card-header">Top linh kiện sử dụng nhiều nhất</div>
+            <div class="p-3">
+                <table class="table table-bordered table-slate table-sm mb-0">
+                    <thead><tr><th>Mã LK</th><th>Tên linh kiện</th><th class="text-end">SL</th><th class="text-end">Thành tiền</th></tr></thead>
+                    <tbody>
+                    {% for lk in ds_linh_kien_sd %}
+                        <tr>
+                            <td>{{ lk.ma_lk }}</td>
+                            <td>{{ lk.ten_lk }}</td>
+                            <td class="text-end">{{ lk.so_luong_dung }}</td>
+                            <td class="text-end">{{ lk.tong_tien | vnd }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4" class="text-center text-muted">Chưa có dữ liệu.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card mb-3">
+    <div class="app-card-header">Chi tiết doanh thu năm {{ nam }}</div>
+    <div class="p-3 table-responsive">
+        <table class="table table-bordered table-slate table-sm mb-0">
+            <thead><tr><th>Kỳ</th><th class="text-end">Số hóa đơn</th><th class="text-end">Trước thuế</th><th class="text-end">VAT</th><th class="text-end">Tổng thanh toán</th></tr></thead>
+            <tbody>
+            {% for r in ds_doanh_thu %}
+                <tr>
+                    <td>{{ r.nhan }}</td>
+                    <td class="text-end">{{ r.so_hoa_don }}</td>
+                    <td class="text-end">{{ r.truoc_thue | vnd }}</td>
+                    <td class="text-end">{{ r.vat | vnd }}</td>
+                    <td class="text-end fw-bold">{{ r.doanh_thu | vnd }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="app-card">
+    <div class="app-card-header">Lịch sử báo cáo đã lưu (BaoCaoThongKe)</div>
+    <div class="p-3 table-responsive">
+        <table class="table table-bordered table-slate table-sm mb-0">
+            <thead><tr><th>Mã BC</th><th>Loại báo cáo</th><th>Khoảng thời gian</th><th>Người tạo</th><th>Ngày tạo</th></tr></thead>
+            <tbody>
+            {% for bc in lich_su_bc %}
+                <tr>
+                    <td class="fw-semibold">{{ bc.ma_bao_cao }}</td>
+                    <td>{{ bc.loai_bao_cao }}</td>
+                    <td>{{ bc.tu_ngay }} - {{ bc.den_ngay }}</td>
+                    <td>{{ bc.nguoi_tao }}</td>
+                    <td>{{ bc.ngay_tao }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="text-center text-muted">Chưa có báo cáo nào được lưu.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const doanhThuData = {{ ds_doanh_thu | tojson }};
+    const loaiXeData = {{ ds_loai_xe | tojson }};
+    const loiData = {{ ds_loi | tojson }};
+
+    new Chart(document.getElementById('chartDoanhThu'), {
+        type: 'bar',
+        data: {
+            labels: doanhThuData.map(x => x.nhan),
+            datasets: [{ label: 'Doanh thu (VNĐ)', data: doanhThuData.map(x => x.doanh_thu), backgroundColor: '#0d6efd', borderRadius: 0 }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+
+    new Chart(document.getElementById('chartLoaiXe'), {
+        type: 'doughnut',
+        data: {
+            labels: loaiXeData.map(x => x.ten_loai_xe),
+            datasets: [{ data: loaiXeData.map(x => x.so_luot), backgroundColor: ['#0d6efd', '#3d8bfd', '#6ea8fe', '#9ec5fe', '#0a58ca'] }]
+        },
+        options: { responsive: true }
+    });
+
+    new Chart(document.getElementById('chartLoi'), {
+        type: 'bar',
+        data: {
+            labels: loiData.map(x => x.ten_loi),
+            datasets: [{ label: 'Số lần', data: loiData.map(x => x.so_lan), backgroundColor: '#3d8bfd', borderRadius: 0 }]
+        },
+        options: { indexAxis: 'y', responsive: true, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+</script>
+{% endblock %}
