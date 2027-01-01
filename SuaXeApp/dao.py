@@ -435,7 +435,24 @@ def get_ds_goi_y_tra_cuu(
 
 def load_danh_muc_loi() -> list[DanhMucLoi]:
     return DanhMucLoi.query.filter_by(trangThai="Đang áp dụng").all()
+def load_danh_muc_loi_for_ui() -> list[dict]:
+    result = []
+    for loi in load_danh_muc_loi():
+        # Tự dò tên cột tiền công mặc định trong models.py
+        tien_cong = getattr(loi, "tienCongMacDinh", None)
+        if tien_cong is None:
+            tien_cong = getattr(loi, "tienCong", None)
+        if tien_cong is None:
+            tien_cong = getattr(loi, "donGiaCong", 0)
 
+        result.append(
+            {
+                "ma_loi": loi.maLoi,
+                "ten_loi": loi.tenLoi,
+                "tien_cong_mac_dinh": float(tien_cong or 0),
+            }
+        )
+    return result
 
 def load_linh_kien() -> list[LinhKien]:
     return LinhKien.query.filter_by(trangThai="Đang sử dụng").all()

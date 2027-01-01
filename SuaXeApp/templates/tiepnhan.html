@@ -24,68 +24,67 @@
     </div>
 {% endif %}
 
+{% if so_xe_hom_nay >= Max_xe %}
+    <div class="alert alert-danger d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <div>
+            <strong>Đã đạt giới hạn tối đa {{ Max_xe }} xe trong ngày hôm nay!</strong>
+            Hệ thống tạm khóa chức năng tiếp nhận xe mới.
+        </div>
+    </div>
+{% endif %}
+
 <!-- FORM TIẾP NHẬN NGANG -->
 <div class="app-card p-4 mb-3">
     <form method="post" action="{{ url_for('tiepnhan') }}">
-        <div class="row g-3 mb-3">
-            <div class="col-md-2">
-                <label class="form-label fw-semibold small mb-1">Mã Phiếu</label>
-                <input type="text" id="ma_ptn" name="ma_ptn" class="form-control bg-light fw-bold"
-                       value="{{ ma_ptn_goi_y }}" readonly>
+        <fieldset {% if so_xe_hom_nay >= Max_xe %}disabled{% endif %}>
+            <div class="row g-3 mb-3">
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold small mb-1">Mã Phiếu</label>
+                    <input type="text" id="ma_ptn" name="ma_ptn" class="form-control bg-light fw-bold"
+                           value="{{ ma_ptn_goi_y }}" readonly>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small mb-1">Tên khách</label>
+                    <input type="text" name="ten_khach" class="form-control" required placeholder="Nhập tên khách...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold small mb-1">Biển số</label>
+                    <input type="text" name="bien_so" class="form-control text-uppercase" required placeholder="VD: 59X1-12345">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold small mb-1">Loại xe</label>
+                    <select name="loai_xe" class="form-select">
+                        <option value="Xe máy">Xe Máy</option>
+                        <option value="Xe số">Xe số</option>
+                        <option value="Xe tay ga">Xe tay ga</option>
+                        <option value="Xe côn tay">Xe côn tay</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small mb-1">Ngày nhận</label>
+                    <input type="text" id="ngay_nhan" name="ngay_nhan" class="form-control"
+                           value="{{ ngay_hien_tai }}" placeholder="dd/mm/yyyy">
+                </div>
             </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold small mb-1">Tên khách</label>
-                <input type="text" name="ten_khach" class="form-control" required placeholder="Nhập tên khách...">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label fw-semibold small mb-1">Biển số</label>
-                <input type="text" name="bien_so" class="form-control text-uppercase" required placeholder="VD: 59X1-12345">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label fw-semibold small mb-1">Loại xe</label>
-                <select name="loai_xe" class="form-select">
-                    <option value="Xe máy">Xe Máy</option>
-                    <option value="Xe số">Xe số</option>
-                    <option value="Xe tay ga">Xe tay ga</option>
-                    <option value="Xe côn tay">Xe côn tay</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold small mb-1">Ngày nhận</label>
-                <input type="text" id="ngay_nhan" name="ngay_nhan" class="form-control"
-                       value="{{ ngay_hien_tai }}" placeholder="dd/mm/yyyy">
-            </div>
-        </div>
 
-        <div class="mb-3">
-            <label class="form-label fw-semibold small mb-1">Lỗi mô tả</label>
-            <input type="text" name="mo_ta_loi" class="form-control" required
-                   placeholder="Nhập mô tả tình trạng hoặc lỗi của xe...">
-        </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold small mb-1">Lỗi mô tả</label>
+                <input type="text" name="mo_ta_loi" class="form-control" required
+                       placeholder="Nhập mô tả tình trạng hoặc lỗi của xe...">
+            </div>
 
-        <div class="text-center">
-            <button type="submit" class="btn btn-primary px-5 fw-semibold"
-                    {% if so_xe_hom_nay >= Max_xe %}disabled{% endif %}>
-                Lưu Phiếu
-            </button>
-        </div>
+            <div class="text-center">
+                <button type="submit" class="btn btn-primary px-5 fw-semibold">
+                    {% if so_xe_hom_nay >= Max_xe %}
+                        Đã đủ {{ Max_xe }} xe trong ngày
+                    {% else %}
+                        Lưu Phiếu
+                    {% endif %}
+                </button>
+            </div>
+        </fieldset>
     </form>
-</div>
-
-<!-- THANH THÔNG TIN PHIẾU -->
-<div class="app-card px-3 py-2 mb-3">
-    {% if xe_doi_chieu %}
-        <strong>Thông tin phiếu:</strong>
-        Mã phiếu: <strong>{{ xe_doi_chieu.ma_ptn }}</strong> |
-        Biển số: <strong>{{ xe_doi_chieu.bien_so }}</strong> |
-        Khách hàng: <strong>{{ xe_doi_chieu.ten_khach }}</strong> |
-        Trạng thái: <strong>{{ xe_doi_chieu.trang_thai }}</strong>
-    {% else %}
-        <strong>Thông tin phiếu:</strong>
-        Mã phiếu: <strong>{{ ma_ptn_goi_y }}</strong> |
-        Biển số: <strong>-</strong> |
-        Khách hàng: <strong>-</strong>
-    {% endif %}
 </div>
 
 <!-- BẢNG TIẾP NHẬN XE HÔM NAY -->
