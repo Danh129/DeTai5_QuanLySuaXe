@@ -3,7 +3,9 @@ import io
 from datetime import date, datetime
 from decimal import Decimal
 
-from flask import Response, jsonify, redirect, render_template, request, url_for
+from flask import Response, abort, jsonify, redirect, render_template, request, url_for  # [UC5 - SỬA]
+from flask_login import current_user, login_user, logout_user  # [PHÂN QUYỀN - SỬA]
+from sqlalchemy.exc import IntegrityError  # [UC5 - THÊM MỚI]
 
 from SuaXeApp import app, dao, login, utils
 from SuaXeApp.models import RoleEnum
@@ -20,7 +22,84 @@ VIETQR_CONFIG = {
 
 @login.user_loader
 def load_user(user_id):
-    return dao.get_user_by_id(user_id)
+    # [PHÂN QUYỀN - SỬA] Nhân viên đã nghỉ việc bị đăng xuất ngay
+    nv = dao.get_user_by_id(user_id)
+    return nv if nv and nv.trangThai == "Đang làm việc" else None
+
+
+# ==============================================================================
+# [PHÂN QUYỀN - THÊM MỚI] ĐĂNG NHẬP & KIỂM SOÁT TRUY CẬP
+# ==============================================================================
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"  # hạn chế giả mạo yêu cầu từ trang khác
+
+# Quản lý được vào tất cả. Đường dẫn không có trong bảng này chỉ Quản lý được vào.
+QUYEN_TRUY_CAP = {
+    "tiepnhan": RoleEnum.LeTan,
+    "api_ma_ptn_moi": RoleEnum.LeTan,
+    "phieu_sua_chua": RoleEnum.KyThuatVien,
+    "cap_nhat_trang_thai": RoleEnum.KyThuatVien,
+    "thanh_toan": RoleEnum.ThuNgan,
+}
+TRANG_CHINH = {
+    RoleEnum.QuanLy: "index",
+    RoleEnum.LeTan: "tiepnhan",
+    RoleEnum.KyThuatVien: "phieu_sua_chua",
+    RoleEnum.ThuNgan: "thanh_toan",
+}
+
+
+def duoc_truy_cap(endpoint: str) -> bool:
+    if not current_user.is_authenticated:
+        return False
+    vai_tro = current_user.vaiTro
+    return vai_tro == RoleEnum.QuanLy or QUYEN_TRUY_CAP.get(endpoint) == vai_tro
+
+
+app.jinja_env.globals["duoc_truy_cap"] = duoc_truy_cap
+
+
+@app.before_request
+def kiem_tra_quyen():
+    endpoint = request.endpoint
+    if endpoint in (None, "static", "dang_nhap", "dang_xuat"):
+        return None
+
+    la_api = request.path.startswith("/api/")
+    if not current_user.is_authenticated:
+        if la_api:
+            return _loi("Phiên đăng nhập đã hết, vui lòng đăng nhập lại.", 401)
+        return redirect(url_for("dang_nhap"))
+
+    if duoc_truy_cap(endpoint):
+        return None
+    if endpoint == "index":
+        return redirect(url_for(TRANG_CHINH[current_user.vaiTro]))
+    if la_api:
+        return _loi("Bạn không có quyền thực hiện thao tác này.", 403)
+    return render_template("khong_co_quyen.html", trang_chinh=TRANG_CHINH[current_user.vaiTro]), 403
+
+
+@app.route("/dang-nhap", methods=["GET", "POST"])
+def dang_nhap():
+    if current_user.is_authenticated:
+        return redirect(url_for(TRANG_CHINH[current_user.vaiTro]))
+
+    error = None
+    ten = ""
+    if request.method == "POST":
+        ten = request.form.get("ten_dang_nhap", "").strip()
+        nv = dao.auth_user(ten, request.form.get("mat_khau", ""))
+        if nv:
+            login_user(nv)
+            return redirect(url_for(TRANG_CHINH[nv.vaiTro]))
+        error = "Sai tên đăng nhập hoặc mật khẩu."
+    return render_template("dangnhap.html", error=error, ten=ten)
+
+
+@app.route("/dang-xuat", methods=["POST"])
+def dang_xuat():
+    logout_user()
+    return redirect(url_for("dang_nhap"))
 
 
 @app.context_processor
@@ -455,14 +534,19 @@ def thanh_toan():
         ma_psc_post = (request.form.get("ma_psc") or "").strip().upper()
         phuong_thuc = (request.form.get("phuong_thuc") or "Tiền mặt").strip()
         tien_khach_dua = request.form.get("tien_khach_dua", "0")
-        ty_le_vat = request.form.get("ty_le_vat", "10")
+        # [UC5 - SỬA] VAT lấy theo bảng QuyDinh, không nhận giá trị tùy ý từ form
+        ty_le_vat = dao.get_ty_le_vat()
 
-        ok, text, ma_hd_moi = dao.lap_hoa_don(
-            ma_psc=ma_psc_post,
-            phuong_thuc=phuong_thuc,
-            tien_khach_dua_raw=tien_khach_dua,
-            ty_le_vat_raw=ty_le_vat,
-        )
+        if dao.to_decimal(request.form.get("ty_le_vat"), default="-1") != ty_le_vat:
+            ok, ma_hd_moi = False, None
+            text = f"Thuế VAT đã đổi thành {ty_le_vat}%. Vui lòng kiểm tra lại tổng tiền rồi xác nhận."
+        else:
+            ok, text, ma_hd_moi = dao.lap_hoa_don(
+                ma_psc=ma_psc_post,
+                phuong_thuc=phuong_thuc,
+                tien_khach_dua_raw=tien_khach_dua,
+                ty_le_vat_raw=ty_le_vat,
+            )
         if ok and ma_hd_moi:
             return redirect(url_for("thanh_toan", ma_hd=ma_hd_moi, msg=text))
         if ma_hd_moi:
@@ -504,7 +588,143 @@ def thanh_toan():
         lich_su_hd=lich_su_hd,
         ma_hd_goi_y=ma_hd_goi_y,
         vietqr_cfg=VIETQR_CONFIG,
+        ty_le_vat=dao.get_ty_le_vat(),  # [UC5 - THÊM MỚI]
     )
+
+
+# ==============================================================================
+# [UC5 - THÊM MỚI] QUẢN LÝ KHO (UC5.1) & QUY ĐỊNH (UC5.2, UC5.3)
+# ==============================================================================
+def _json_body() -> dict | None:
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else None
+
+
+def _loi(message: str, status: int = 400, errors: dict = None):
+    return jsonify({"success": False, "message": message, "errors": errors or {}}), status
+
+
+@app.route("/quan-ly-kho")
+def quan_ly_kho():
+    return render_template(
+        "linhkien.html",
+        ds_linh_kien=dao.tim_linh_kien(),
+        ds_nhom=dao.get_nhom_linh_kien(),
+    )
+
+
+@app.route("/api/linh-kien", methods=["GET"])
+def api_ds_linh_kien():
+    data = dao.tim_linh_kien(
+        request.args.get("q", ""), request.args.get("trang_thai", "")
+    )
+    return jsonify({"success": True, "data": data})
+
+
+@app.route("/api/linh-kien/<ma_lk>", methods=["GET"])
+def api_chi_tiet_linh_kien(ma_lk):
+    lk = dao.get_linh_kien(ma_lk)
+    if not lk:
+        return _loi("Không tìm thấy linh kiện.", 404)
+    return jsonify({"success": True, "data": dao.linh_kien_to_dict(lk)})
+
+
+@app.route("/api/linh-kien", methods=["POST"])
+def api_them_linh_kien():
+    data = _json_body()
+    if data is None:
+        return _loi("Dữ liệu gửi lên phải là JSON.")
+    sach, errors = dao.validate_linh_kien(data)
+    if errors:
+        return _loi("Dữ liệu không hợp lệ, vui lòng nhập lại.", errors=errors)
+    try:
+        lk = dao.them_linh_kien(sach, str(data.get("nhom") or ""))
+    except IntegrityError:
+        return _loi("Trùng mã hoặc tên linh kiện, vui lòng thử lại.", 409)
+    return jsonify({
+        "success": True,
+        "message": f"Đã thêm linh kiện {lk.maLK} - {lk.tenLK}.",
+        "data": dao.linh_kien_to_dict(lk),
+    }), 201
+
+
+@app.route("/api/linh-kien/<ma_lk>", methods=["PUT"])
+def api_sua_linh_kien(ma_lk):
+    data = _json_body()
+    if data is None:
+        return _loi("Dữ liệu gửi lên phải là JSON.")
+    lk = dao.get_linh_kien(ma_lk, khoa_dong=True)
+    if not lk:
+        return _loi("Không tìm thấy linh kiện.", 404)
+    sach, errors = dao.validate_linh_kien(data, ma_lk=lk.maLK)
+    if errors:
+        return _loi("Dữ liệu không hợp lệ, vui lòng nhập lại.", errors=errors)
+    # Tồn kho có thể vừa bị phiếu sửa chữa trừ trong lúc form đang mở
+    if str(data.get("soLuongTonCu")) != str(lk.soLuongTon):
+        return _loi(
+            f"Tồn kho vừa thay đổi (hiện còn {lk.soLuongTon}). Hãy đóng form và mở lại.",
+            409,
+        )
+    try:
+        dao.sua_linh_kien(lk, sach)
+    except IntegrityError:
+        return _loi("Tên linh kiện đã tồn tại.", 409)
+    return jsonify({
+        "success": True,
+        "message": f"Đã cập nhật linh kiện {lk.maLK}.",
+        "data": dao.linh_kien_to_dict(lk),
+    })
+
+
+@app.route("/api/linh-kien/<ma_lk>/ngung-su-dung", methods=["PATCH"])
+def api_ngung_su_dung_linh_kien(ma_lk):
+    lk = dao.get_linh_kien(ma_lk)
+    if not lk:
+        return _loi("Không tìm thấy linh kiện.", 404)
+    if lk.trangThai == dao.LK_NGUNG_DUNG:
+        return _loi("Linh kiện này đã ngừng sử dụng.", 409)
+    dao.ngung_su_dung_linh_kien(lk)
+    return jsonify({
+        "success": True,
+        "message": f"Đã ngừng sử dụng linh kiện {lk.maLK} - {lk.tenLK}.",
+        "data": dao.linh_kien_to_dict(lk),
+    })
+
+
+@app.route("/quy-dinh")
+def quy_dinh():
+    return render_template(
+        "quydinh.html",
+        vat=dao.get_quy_dinh("vat"),
+        max_xe_qd=dao.get_quy_dinh("max_xe"),
+        so_xe_hom_nay=dao.dem_xe_hom_nay(),
+    )
+
+
+@app.route("/api/quy-dinh/<any('vat', 'max-xe'):ten>", methods=["PUT"])
+def api_cap_nhat_quy_dinh(ten):
+    loai = ten.replace("-", "_")
+    data = _json_body()
+    if data is None:
+        return _loi("Dữ liệu gửi lên phải là JSON.")
+    gia_tri, error = dao.validate_quy_dinh(loai, data.get("giaTri"))
+    if error:
+        return _loi(error, errors={"giaTri": error})
+    try:
+        dao.cap_nhat_quy_dinh(loai, gia_tri)
+    except RuntimeError as e:  # chưa có nhân viên vai trò Quản lý
+        return _loi(str(e), 409)
+    thong_bao = (
+        f"Đã cập nhật thuế VAT thành {gia_tri}%."
+        if loai == "vat"
+        else f"Đã áp dụng giới hạn mới: {gia_tri} xe/ngày."
+    )
+    return jsonify({
+        "success": True,
+        "message": thong_bao,
+        "data": dao.get_quy_dinh(loai),
+        "soXeHomNay": dao.dem_xe_hom_nay(),
+    })
 
 
 if __name__ == "__main__":

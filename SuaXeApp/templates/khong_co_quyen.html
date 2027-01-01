@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Không có quyền truy cập{% endblock %}
+
+{% block content %}
+<div class="alert alert-danger">Tài khoản của bạn không có quyền truy cập trang này.</div>
+<a href="{{ url_for(trang_chinh) }}" class="btn btn-primary">Về trang làm việc của bạn</a>
+{% endblock %}

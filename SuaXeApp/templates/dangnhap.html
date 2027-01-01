@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập - Quản lý Trung tâm Sửa xe{% endblock %}
+
+{% block content %}
+<div class="app-card mx-auto mt-4" style="max-width: 380px;">
+    <div class="app-card-header">Đăng nhập</div>
+    <form method="post" class="p-3">
+        {% if error %}
+        <div class="alert alert-danger py-2" role="alert">{{ error }}</div>
+        {% endif %}
+        <div class="mb-3">
+            <label class="form-label fw-semibold" for="ten_dang_nhap">Tên đăng nhập</label>
+            <input type="text" class="form-control" id="ten_dang_nhap" name="ten_dang_nhap"
+                   value="{{ ten }}" autocomplete="username" required autofocus>
+        </div>
+        <div class="mb-3">
+            <label class="form-label fw-semibold" for="mat_khau">Mật khẩu</label>
+            <input type="password" class="form-control" id="mat_khau" name="mat_khau"
+                   autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 fw-semibold">Đăng nhập</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re  # [UC5 - THÊM MỚI]
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -544,6 +545,9 @@ def luu_phieu_sua_chua(
         lk_map: dict[str, LinhKien] = {}
         for ma_lk, tong_sl in lk_tong_sl.items():
             lk = db.session.get(LinhKien, ma_lk)
+            # [UC5 - SỬA] Chặn dùng linh kiện đã ngừng sử dụng (trang mở từ trước)
+            if lk and lk.trangThai != LK_DANG_DUNG:
+                return False, f"Linh kiện '{lk.tenLK}' đã ngừng sử dụng."
             if not lk or lk.soLuongTon <= 0 or tong_sl > lk.soLuongTon:
                 ten = lk.tenLK if lk else ma_lk
                 return (
@@ -1196,3 +1200,223 @@ def load_lich_su_hoa_don(limit: int = 15) -> list[dict]:
             }
         )
     return ket_qua
+
+
+# ==============================================================================
+# [UC5 - THÊM MỚI] UC5.1: DANH MỤC LINH KIỆN
+# ==============================================================================
+LK_DANG_DUNG = "Đang sử dụng"
+LK_NGUNG_DUNG = "Ngừng sử dụng"
+
+
+def linh_kien_to_dict(lk: LinhKien) -> dict:
+    return {
+        "maLK": lk.maLK,
+        "tenLK": lk.tenLK,
+        "donViTinh": lk.donViTinh,
+        "donGia": float(lk.donGia or 0),
+        "soLuongTon": int(lk.soLuongTon or 0),
+        "trangThai": lk.trangThai,
+    }
+
+
+def tim_linh_kien(tu_khoa: str = "", trang_thai: str = "") -> list[dict]:
+    query = LinhKien.query
+    kw = (tu_khoa or "").strip()
+    if kw:
+        query = query.filter(
+            LinhKien.maLK.contains(kw, autoescape=True)
+            | LinhKien.tenLK.contains(kw, autoescape=True)
+        )
+    if trang_thai in (LK_DANG_DUNG, LK_NGUNG_DUNG):
+        query = query.filter(LinhKien.trangThai == trang_thai)
+    return [linh_kien_to_dict(lk) for lk in query.order_by(LinhKien.maLK).all()]
+
+
+def get_nhom_linh_kien() -> list[dict]:
+    """Nhóm hạng mục (theo tiền tố mã) để trang Sửa chữa xếp đúng linh kiện mới."""
+    ten_loi = {l.maLoi: l.tenLoi for l in load_danh_muc_loi()}
+    return [
+        {"tien_to": tien_to, "ten": ten_loi[ma_loi]}
+        for tien_to, ma_loi in PREFIX_TO_MA_LOI.items()
+        if ma_loi in ten_loi
+    ]
+
+
+def _generate_ma_lk(tien_to: str) -> str:
+    if tien_to not in PREFIX_TO_MA_LOI:
+        tien_to = "LK"
+    so_lon_nhat = 0
+    for (ma,) in db.session.query(LinhKien.maLK).all():
+        duoi = ma[len(tien_to):]
+        if ma.startswith(tien_to) and duoi.isdecimal():
+            so_lon_nhat = max(so_lon_nhat, int(duoi))
+    return f"{tien_to}{so_lon_nhat + 1:03d}"
+
+
+def validate_linh_kien(data: dict, ma_lk: str = None) -> tuple[dict, dict]:
+    """Trả về (dữ liệu đã chuẩn hóa, lỗi theo từng trường)."""
+    sach, loi = {}, {}
+
+    for field, nhan, toi_da in (
+        ("tenLK", "Tên linh kiện", 150),
+        ("donViTinh", "Đơn vị tính", 30),
+    ):
+        value = " ".join(str(data.get(field) or "").split())
+        if not value:
+            loi[field] = f"{nhan} không được để trống."
+        elif len(value) > toi_da:
+            loi[field] = f"{nhan} tối đa {toi_da} ký tự."
+        sach[field] = value
+
+    try:
+        don_gia = Decimal(str(data.get("donGia", "")).strip())
+        if not don_gia.is_finite() or not 0 < don_gia <= Decimal("9999999999999"):
+            raise InvalidOperation
+        sach["donGia"] = don_gia.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if sach["donGia"] <= 0:
+            raise InvalidOperation
+    except InvalidOperation:
+        loi["donGia"] = "Đơn giá phải là số lớn hơn 0 (tối đa 13 chữ số)."
+
+    so_luong = str(data.get("soLuongTon", "")).strip()
+    if re.fullmatch(r"[0-9]{1,9}", so_luong):
+        sach["soLuongTon"] = int(so_luong)
+    else:
+        loi["soLuongTon"] = "Số lượng tồn phải là số nguyên từ 0 đến 999.999.999."
+
+    if "tenLK" not in loi:
+        query = LinhKien.query.filter(func.lower(LinhKien.tenLK) == sach["tenLK"].lower())
+        if ma_lk:
+            query = query.filter(LinhKien.maLK != ma_lk)
+        if query.first():
+            loi["tenLK"] = "Tên linh kiện đã tồn tại."
+
+    return sach, loi
+
+
+def them_linh_kien(sach: dict, tien_to: str = "") -> LinhKien:
+    lk = LinhKien(maLK=_generate_ma_lk(tien_to), trangThai=LK_DANG_DUNG, **sach)
+    db.session.add(lk)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        raise
+    return lk
+
+
+def sua_linh_kien(lk: LinhKien, sach: dict) -> LinhKien:
+    for field, value in sach.items():
+        setattr(lk, field, value)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        raise
+    return lk
+
+
+def ngung_su_dung_linh_kien(lk: LinhKien) -> LinhKien:
+    lk.trangThai = LK_NGUNG_DUNG
+    db.session.commit()
+    return lk
+
+
+def get_linh_kien(ma_lk: str, khoa_dong: bool = False) -> LinhKien | None:
+    return db.session.get(LinhKien, ma_lk, with_for_update=True if khoa_dong else None)
+
+
+# ==============================================================================
+# [UC5 - THÊM MỚI] UC5.2 & UC5.3: QUY ĐỊNH
+# ==============================================================================
+QUY_DINH = {
+    "vat": {"maQd": "QD_VAT", "tenQd": "Thuế VAT", "donVi": "%", "mac_dinh": "10"},
+    "max_xe": {
+        "maQd": "QD_MAX_XE",
+        "tenQd": "Số xe tiếp nhận tối đa trong ngày",
+        "donVi": "xe/ngày",
+        "mac_dinh": "30",
+    },
+}
+
+
+def _tim_quy_dinh(loai: str) -> QuyDinh | None:
+    qd = db.session.get(QuyDinh, QUY_DINH[loai]["maQd"])
+    if not qd and loai == "vat":
+        # CSDL có sẵn có thể đặt mã khác cho quy định VAT
+        qd = (
+            QuyDinh.query.filter(
+                QuyDinh.tenQd.contains("VAT"), QuyDinh.trangThai == "Đang áp dụng"
+            )
+            .order_by(desc(QuyDinh.ngayApDung))
+            .first()
+        )
+    return qd
+
+
+def get_quy_dinh(loai: str) -> dict:
+    cau_hinh = QUY_DINH[loai]
+    qd = _tim_quy_dinh(loai)
+    if qd and qd.trangThai != "Đang áp dụng":
+        qd = None
+    return {
+        "giaTri": str(qd.giaTri).strip() if qd else cau_hinh["mac_dinh"],
+        "donVi": (qd.donVi if qd else None) or cau_hinh["donVi"],
+        "ngayApDung": qd.ngayApDung.strftime("%d/%m/%Y") if qd else None,
+        "nguoiCapNhat": qd.quan_ly.hoTen if qd and qd.quan_ly else None,
+    }
+
+
+def get_ty_le_vat() -> Decimal:
+    mac_dinh = Decimal(QUY_DINH["vat"]["mac_dinh"])
+    try:
+        vat = Decimal(get_quy_dinh("vat")["giaTri"].rstrip("% "))
+    except InvalidOperation:
+        return mac_dinh
+    return vat if vat.is_finite() and 0 <= vat <= 100 else mac_dinh
+
+
+def dem_xe_hom_nay() -> int:
+    return dem_xe_theo_ngay(date.today().strftime("%Y-%m-%d"))
+
+
+def validate_quy_dinh(loai: str, gia_tri) -> tuple[str | None, str | None]:
+    """Trả về (giá trị chuẩn hóa, thông báo lỗi)."""
+    text = str(gia_tri if gia_tri is not None else "").strip()
+
+    if loai == "vat":
+        if not re.fullmatch(r"[0-9]{1,3}([.][0-9]{1,2})?", text) or Decimal(text) > 100:
+            return None, "Thuế VAT phải là số từ 0 đến 100, tối đa 2 chữ số thập phân."
+        chuan = f"{Decimal(text):f}"
+        return (chuan.rstrip("0").rstrip(".") if "." in chuan else chuan), None
+
+    if not re.fullmatch(r"[0-9]{1,4}", text) or int(text) <= 0:
+        return None, "Số xe tối đa phải là số nguyên từ 1 đến 9999."
+    da_nhan = dem_xe_hom_nay()
+    if int(text) < da_nhan:
+        return None, (
+            f"Hôm nay đã tiếp nhận {da_nhan} xe. "
+            f"Vui lòng nhập giới hạn từ {da_nhan} trở lên."
+        )
+    return str(int(text)), None
+
+
+def cap_nhat_quy_dinh(loai: str, gia_tri: str) -> None:
+    cau_hinh = QUY_DINH[loai]
+    try:
+        ma_ql = get_ma_nv_mac_dinh(RoleEnum.QuanLy)
+        qd = _tim_quy_dinh(loai)
+        if not qd:
+            qd = QuyDinh(
+                maQd=cau_hinh["maQd"], tenQd=cau_hinh["tenQd"], donVi=cau_hinh["donVi"]
+            )
+            db.session.add(qd)
+        qd.giaTri = gia_tri
+        qd.ngayApDung = date.today()
+        qd.trangThai = "Đang áp dụng"
+        qd.maQuanLy = ma_ql
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise

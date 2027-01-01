@@ -279,8 +279,9 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold mb-1">Thuế VAT (%)</label>
+                            <!-- [UC5 - SỬA] Lấy theo quy định, thu ngân không sửa được -->
                             <input type="number" name="ty_le_vat" id="inp-vat"
-                                   class="form-control form-control-sm" min="0" max="100" step="0.5" value="10">
+                                   class="form-control form-control-sm bg-light" value="{{ ty_le_vat }}" readonly>
                         </div>
                     </div>
 

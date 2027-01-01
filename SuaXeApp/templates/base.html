@@ -77,6 +77,20 @@
             text-decoration: underline;
         }
 
+        /* [PHÂN QUYỀN] */
+        .top-header-user {
+            position: absolute;
+            right: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        @media (max-width: 992px) {
+            .top-header { flex-direction: column; gap: 8px; }
+            .top-header-home, .top-header-user { position: static; }
+        }
+
         .workspace {
             display: flex;
             flex: 1;
@@ -193,7 +207,7 @@
         }
 
         @media print {
-            .no-print, .left-sidebar, .top-header-home { display: none !important; }
+            .no-print, .left-sidebar, .top-header-home, .top-header-user { display: none !important; }
             .main-content { padding: 0; }
             body { background: #ffffff; }
         }
@@ -207,33 +221,31 @@
             <i class="bi bi-house-door"></i> Trang chủ
         </a>
         <h1 class="top-header-title">Quản lý trung tâm sửa xe</h1>
+        <!-- [PHÂN QUYỀN - THÊM MỚI] -->
+        {% if current_user.is_authenticated %}
+        <form method="post" action="{{ url_for('dang_xuat') }}" class="top-header-user">
+            <span class="small">{{ current_user.hoTen }}</span>
+            <button type="submit" class="btn btn-sm btn-outline-primary">Đăng xuất</button>
+        </form>
+        {% endif %}
     </header>
 
     <div class="workspace">
+        <!-- [PHÂN QUYỀN - SỬA] Chỉ hiện mục mà vai trò hiện tại được vào -->
+        {% if current_user.is_authenticated %}
         <aside class="left-sidebar no-print">
-            <a class="sidebar-link {% if request.endpoint == 'tiepnhan' %}active{% endif %}"
-               href="{{ url_for('tiepnhan') }}">
-                Tiếp nhận xe
-            </a>
-            <a class="sidebar-link {% if request.endpoint == 'phieu_sua_chua' %}active{% endif %}"
-               href="{{ url_for('phieu_sua_chua') }}">
-                Phiếu sửa chữa
-            </a>
-            <a class="sidebar-link {% if request.endpoint == 'thanh_toan' %}active{% endif %}"
-   href="{{ url_for('thanh_toan') }}">
-    Thanh toán
-</a>
-            <a class="sidebar-link {% if request.endpoint == 'thong_ke' %}active{% endif %}"
-               href="{{ url_for('thong_ke') }}">
-                Thống kê/Báo cáo
-            </a>
-            <span class="sidebar-link disabled-link" title="Chưa tích hợp">
-                Quy định
-            </span>
-            <span class="sidebar-link disabled-link" title="Chưa tích hợp">
-                Quản lý kho
-            </span>
+            {% for endpoint, nhan in [
+                ('tiepnhan', 'Tiếp nhận xe'),
+                ('phieu_sua_chua', 'Phiếu sửa chữa'),
+                ('thanh_toan', 'Thanh toán'),
+                ('thong_ke', 'Thống kê/Báo cáo'),
+                ('quy_dinh', 'Quy định'),
+                ('quan_ly_kho', 'Quản lý kho')] if duoc_truy_cap(endpoint) %}
+            <a class="sidebar-link {% if request.endpoint == endpoint %}active{% endif %}"
+               href="{{ url_for(endpoint) }}">{{ nhan }}</a>
+            {% endfor %}
         </aside>
+        {% endif %}
 
         <main class="main-content">
             {% block content %}{% endblock %}
