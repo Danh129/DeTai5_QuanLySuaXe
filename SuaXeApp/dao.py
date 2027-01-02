@@ -1420,3 +1420,78 @@ def cap_nhat_quy_dinh(loai: str, gia_tri: str) -> None:
     except Exception:
         db.session.rollback()
         raise
+
+
+# ==============================================================================
+# [ĐĂNG KÝ - THÊM MỚI] TÀI KHOẢN NHÂN VIÊN
+# ==============================================================================
+MAT_KHAU_TOI_THIEU = 5
+
+
+def ma_hoa_mat_khau(mat_khau: str) -> str:
+    # phải giống cách băm trong auth_user
+    return hashlib.md5(mat_khau.strip().encode("utf-8")).hexdigest()
+
+
+def ds_nhan_vien() -> list[NhanVien]:
+    return NhanVien.query.order_by(NhanVien.maNV).all()
+
+
+def validate_nhan_vien(data) -> tuple[dict, dict]:
+    sach = {
+        k: str(data.get(k) or "").strip()
+        for k in ("hoTen", "tenDangNhap", "soDT", "email", "chuyenMon", "vaiTro")
+    }
+    mat_khau = str(data.get("matKhau") or "").strip()
+    loi = {}
+
+    if not 0 < len(sach["hoTen"]) <= 100:
+        loi["hoTen"] = "Họ tên không được để trống, tối đa 100 ký tự."
+    if not re.fullmatch(r"[A-Za-z0-9_.]{3,50}", sach["tenDangNhap"]):
+        loi["tenDangNhap"] = "Tên đăng nhập 3-50 ký tự: chữ không dấu, số, dấu _ hoặc ."
+    elif NhanVien.query.filter(NhanVien.tenDangNhap == sach["tenDangNhap"]).first():
+        loi["tenDangNhap"] = "Tên đăng nhập đã tồn tại."
+    if len(mat_khau) < MAT_KHAU_TOI_THIEU:
+        loi["matKhau"] = f"Mật khẩu cần ít nhất {MAT_KHAU_TOI_THIEU} ký tự."
+    elif mat_khau != str(data.get("xacNhan") or "").strip():
+        loi["xacNhan"] = "Mật khẩu nhập lại không khớp."
+    if not re.fullmatch(r"0[0-9]{8,10}", sach["soDT"]):
+        loi["soDT"] = "Số điện thoại gồm 9-11 chữ số, bắt đầu bằng 0."
+    if sach["email"]:
+        if len(sach["email"]) > 100 or not re.fullmatch(r"[^@ ]+@[^@ ]+[.][^@ ]+", sach["email"]):
+            loi["email"] = "Email không hợp lệ."
+        elif NhanVien.query.filter(NhanVien.email == sach["email"]).first():
+            loi["email"] = "Email đã được dùng."
+    if sach["vaiTro"] not in RoleEnum.__members__:
+        loi["vaiTro"] = "Vui lòng chọn vai trò."
+    if len(sach["chuyenMon"]) > 100:
+        loi["chuyenMon"] = "Chuyên môn tối đa 100 ký tự."
+
+    sach["matKhau"] = mat_khau
+    return sach, loi
+
+
+def them_nhan_vien(sach: dict) -> NhanVien:
+    so = [
+        int(m.group(1))
+        for (ma,) in db.session.query(NhanVien.maNV).all()
+        if (m := re.fullmatch(r"NV([0-9]+)", ma))
+    ]
+    nv = NhanVien(
+        maNV=f"NV{max(so, default=0) + 1:03d}",
+        hoTen=sach["hoTen"],
+        tenDangNhap=sach["tenDangNhap"],
+        matKhau=ma_hoa_mat_khau(sach["matKhau"]),
+        soDT=sach["soDT"],
+        email=sach["email"] or None,
+        chuyenMon=sach["chuyenMon"] or None,
+        vaiTro=RoleEnum[sach["vaiTro"]],
+        trangThai="Đang làm việc",
+    )
+    db.session.add(nv)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        raise
+    return nv

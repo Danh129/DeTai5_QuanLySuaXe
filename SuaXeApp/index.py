@@ -727,5 +727,39 @@ def api_cap_nhat_quy_dinh(ten):
     })
 
 
+# ==============================================================================
+# [ĐĂNG KÝ - THÊM MỚI] Không khai báo trong QUYEN_TRUY_CAP nên chỉ Quản lý vào được
+# ==============================================================================
+TEN_VAI_TRO = {
+    "LeTan": "Lễ tân",
+    "KyThuatVien": "Kỹ thuật viên",
+    "ThuNgan": "Thu ngân",
+    "QuanLy": "Quản lý",
+}
+
+
+@app.route("/nhan-vien", methods=["GET", "POST"])
+def nhan_vien():
+    form, errors = {}, {}
+    if request.method == "POST":
+        form = request.form
+        sach, errors = dao.validate_nhan_vien(form)
+        if not errors:
+            try:
+                nv = dao.them_nhan_vien(sach)
+                return redirect(url_for("nhan_vien", moi=nv.maNV))
+            except IntegrityError:
+                errors = {"tenDangNhap": "Trùng tài khoản vừa được tạo, vui lòng thử lại."}
+
+    return render_template(
+        "nhanvien.html",
+        ds_nhan_vien=dao.ds_nhan_vien(),
+        ten_vai_tro=TEN_VAI_TRO,
+        form=form,
+        errors=errors,
+        moi=request.args.get("moi"),
+    ), 400 if errors else 200
+
+
 if __name__ == "__main__":
     app.run(debug=True)

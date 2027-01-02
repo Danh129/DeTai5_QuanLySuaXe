@@ -240,7 +240,8 @@
                 ('thanh_toan', 'Thanh toán'),
                 ('thong_ke', 'Thống kê/Báo cáo'),
                 ('quy_dinh', 'Quy định'),
-                ('quan_ly_kho', 'Quản lý kho')] if duoc_truy_cap(endpoint) %}
+                ('quan_ly_kho', 'Quản lý kho'),
+                ('nhan_vien', 'Nhân viên')] if duoc_truy_cap(endpoint) %}
             <a class="sidebar-link {% if request.endpoint == endpoint %}active{% endif %}"
                href="{{ url_for(endpoint) }}">{{ nhan }}</a>
             {% endfor %}
