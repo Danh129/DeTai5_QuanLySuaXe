@@ -13,7 +13,6 @@ class RoleEnum(UserEnum):
 
 class NhanVien(db.Model, UserMixin):
     __tablename__ = "NhanVien"
-
     maNV = db.Column(db.String(20), primary_key=True)
     hoTen = db.Column(db.String(100), nullable=False)
     tenDangNhap = db.Column(db.String(50), nullable=False, unique=True)
@@ -31,7 +30,6 @@ class NhanVien(db.Model, UserMixin):
 
 class KhachHang(db.Model):
     __tablename__ = "KhachHang"
-
     maKH = db.Column(db.String(20), primary_key=True)
     hoTen = db.Column(db.String(100), nullable=False)
     soDT = db.Column(db.String(15), nullable=True)
@@ -45,7 +43,6 @@ class KhachHang(db.Model):
 
 class LoaiXe(db.Model):
     __tablename__ = "LoaiXe"
-
     maLoaiXe = db.Column(db.String(20), primary_key=True)
     tenLoaiXe = db.Column(db.String(100), nullable=False, unique=True)
     moTa = db.Column(db.Text, nullable=True)
@@ -55,7 +52,6 @@ class LoaiXe(db.Model):
 
 class Xe(db.Model):
     __tablename__ = "Xe"
-
     bienSoXe = db.Column(db.String(20), primary_key=True)
     hangXe = db.Column(db.String(50), nullable=True)
     mauXe = db.Column(db.String(30), nullable=True)
@@ -83,7 +79,6 @@ class Xe(db.Model):
 
 class PhieuTiepNhan(db.Model):
     __tablename__ = "PhieuTiepNhan"
-
     maPTN = db.Column(db.String(20), primary_key=True)
     ngayTiepNhan = db.Column(db.DateTime, nullable=False, default=datetime.now)
     moTaTinhTrang = db.Column(db.Text, nullable=False)
@@ -109,7 +104,6 @@ class PhieuTiepNhan(db.Model):
 
 class PhieuSuaChua(db.Model):
     __tablename__ = "PhieuSuaChua"
-
     maPsc = db.Column(db.String(20), primary_key=True)
     maPTN = db.Column(
         db.String(20),
@@ -146,7 +140,6 @@ class PhieuSuaChua(db.Model):
 
 class DanhMucLoi(db.Model):
     __tablename__ = "DanhMucLoi"
-
     maLoi = db.Column(db.String(20), primary_key=True)
     tenLoi = db.Column(db.String(150), nullable=False)
     tienCong = db.Column(db.Numeric(15, 2), nullable=False, default=0)
@@ -157,7 +150,6 @@ class DanhMucLoi(db.Model):
 
 class ChiTietSuaChua(db.Model):
     __tablename__ = "ChiTietSuaChua"
-
     maChiTietSC = db.Column(db.String(20), primary_key=True)
     maPsc = db.Column(
         db.String(20),
@@ -266,7 +258,6 @@ class QuyDinh(db.Model):
 
 class BaoCaoThongKe(db.Model):
     __tablename__ = "BaoCaoThongKe"
-
     maBaoCao = db.Column(db.String(20), primary_key=True)
     maQuanLy = db.Column(
         db.String(20),

@@ -3,9 +3,9 @@ import io
 from datetime import date, datetime
 from decimal import Decimal
 
-from flask import Response, abort, jsonify, redirect, render_template, request, url_for  # [UC5 - SỬA]
-from flask_login import current_user, login_user, logout_user  # [PHÂN QUYỀN - SỬA]
-from sqlalchemy.exc import IntegrityError  # [UC5 - THÊM MỚI]
+from flask import Response, abort, jsonify, redirect, render_template, request, url_for
+from flask_login import current_user, login_user, logout_user
+from sqlalchemy.exc import IntegrityError
 
 from SuaXeApp import app, dao, login, utils
 from SuaXeApp.models import RoleEnum
@@ -22,17 +22,14 @@ VIETQR_CONFIG = {
 
 @login.user_loader
 def load_user(user_id):
-    # [PHÂN QUYỀN - SỬA] Nhân viên đã nghỉ việc bị đăng xuất ngay
     nv = dao.get_user_by_id(user_id)
     return nv if nv and nv.trangThai == "Đang làm việc" else None
 
 
-# ==============================================================================
-# [PHÂN QUYỀN - THÊM MỚI] ĐĂNG NHẬP & KIỂM SOÁT TRUY CẬP
-# ==============================================================================
-app.config["SESSION_COOKIE_SAMESITE"] = "Lax"  # hạn chế giả mạo yêu cầu từ trang khác
+#phan quyen
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-# Quản lý được vào tất cả. Đường dẫn không có trong bảng này chỉ Quản lý được vào.
+
 QUYEN_TRUY_CAP = {
     "tiepnhan": RoleEnum.LeTan,
     "api_ma_ptn_moi": RoleEnum.LeTan,
@@ -132,7 +129,7 @@ def tiepnhan():
         ten_khach = request.form.get("ten_khach", "").strip()
         bien_so_chuan = " ".join(request.form.get("bien_so", "").upper().split())
         loai_xe = request.form.get("loai_xe", "Xe máy").strip()
-        ngay_nhan = request.form.get("ngay_nhan", "").strip() or ngay_hien_tai
+        ngay_nhan = ngay_hien_tai
         mo_ta_loi = request.form.get("mo_ta_loi", "").strip()
 
         so_xe_ngay_chon = dao.dem_xe_theo_ngay(ngay_nhan)
@@ -376,9 +373,7 @@ def phieu_sua_chua():
     )
 
 
-# ==============================================================================
-# UC04: THỐNG KÊ & BÁO CÁO
-# ==============================================================================
+#thống kê
 def _lay_tham_so_thong_ke(src):
     hom_nay = date.today()
     dau_nam = date(hom_nay.year, 1, 1)
@@ -519,9 +514,7 @@ def xuat_bao_cao_csv():
     )
 
 
-# ==============================================================================
-# UC03: THANH TOÁN & LẬP HÓA ĐƠN
-# ==============================================================================
+#tt hoá đơn
 @app.route("/thanh-toan", methods=["GET", "POST"])
 def thanh_toan():
     msg = request.args.get("msg")
@@ -588,13 +581,11 @@ def thanh_toan():
         lich_su_hd=lich_su_hd,
         ma_hd_goi_y=ma_hd_goi_y,
         vietqr_cfg=VIETQR_CONFIG,
-        ty_le_vat=dao.get_ty_le_vat(),  # [UC5 - THÊM MỚI]
+        ty_le_vat=dao.get_ty_le_vat(),
     )
 
 
-# ==============================================================================
-# [UC5 - THÊM MỚI] QUẢN LÝ KHO (UC5.1) & QUY ĐỊNH (UC5.2, UC5.3)
-# ==============================================================================
+#qly
 def _json_body() -> dict | None:
     data = request.get_json(silent=True)
     return data if isinstance(data, dict) else None
@@ -727,9 +718,7 @@ def api_cap_nhat_quy_dinh(ten):
     })
 
 
-# ==============================================================================
-# [ĐĂNG KÝ - THÊM MỚI] Không khai báo trong QUYEN_TRUY_CAP nên chỉ Quản lý vào được
-# ==============================================================================
+#dky
 TEN_VAI_TRO = {
     "LeTan": "Lễ tân",
     "KyThuatVien": "Kỹ thuật viên",

@@ -1,4 +1,3 @@
-// [UC5.1] Danh mục linh kiện
 document.addEventListener("DOMContentLoaded", () => {
   const bang = document.getElementById("bang-linh-kien");
   const soDong = document.getElementById("so-luong-dong");
@@ -12,9 +11,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnLuu = form.querySelector('[type="submit"]');
   const btnNgung = document.getElementById("btn-xac-nhan-ngung");
 
-  let dangSua = null;   // null = thêm mới
+  let dangSua = null;
   let dangNgung = null;
-  let daXong = false;   // phân biệt đóng do Lưu hay do Hủy
+  let daXong = false;
   let lanTai = 0;
 
   const tienVnd = (n) => Math.round(n).toLocaleString("vi-VN") + " Đ";
@@ -70,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const lan = ++lanTai;
     const tham = new URLSearchParams({ q: oTuKhoa.value, trang_thai: oTrangThai.value });
     const kq = await QuanLy.api(`/api/linh-kien?${tham}`);
-    if (lan !== lanTai) return; // bỏ kết quả của lần gõ cũ
+    if (lan !== lanTai) return;
     if (kq.success) veBang(kq.data);
     else QuanLy.thongBao(kq.message, "danger");
   }
@@ -132,7 +131,7 @@ document.addEventListener("DOMContentLoaded", () => {
     QuanLy.hienLoi(form);
     if (dangSua) d.soLuongTonCu = dangSua.soLuongTon;
 
-    btnLuu.disabled = true; // chống bấm Lưu 2 lần
+    btnLuu.disabled = true; // k cho lưu 2 lần
     const kq = dangSua
       ? await QuanLy.api(`/api/linh-kien/${encodeURIComponent(dangSua.maLK)}`, "PUT", d)
       : await QuanLy.api("/api/linh-kien", "POST", d);
@@ -156,7 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
     taiDanhSach();
   });
 
-  // Hủy, nút X, phím Esc, bấm ra ngoài: đều reset và báo đã hủy
+
   elModal.addEventListener("hidden.bs.modal", () => {
     form.reset();
     QuanLy.hienLoi(form);

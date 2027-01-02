@@ -1,6 +1,5 @@
-// [UC5] Hàm dùng chung cho linhkien.js và quydinh.js
+
 const QuanLy = {
-  // Thông báo cùng kiểu alert với các trang hiện có
   thongBao(noiDung, loai = "success") {
     const box = document.createElement("div");
     box.className = `alert alert-${loai} alert-dismissible fade show`;

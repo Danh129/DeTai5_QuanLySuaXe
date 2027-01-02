@@ -1,6 +1,6 @@
 import hashlib
 import json
-import re  # [UC5 - THÊM MỚI]
+import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -34,9 +34,7 @@ PREFIX_TO_MA_LOI = {
     "LK_LG_": "LOI_LG",
 }
 
-# ==============================================================================
-# HẰNG SỐ TRẠNG THÁI & KIỂM SOÁT LUỒNG PTN -> PSC -> HÓA ĐƠN
-# ==============================================================================
+
 TT_CHO_SUA = "Chờ sửa chữa"
 TT_DANG_SUA = "Đang sửa chữa"
 TT_CHO_THANH_TOAN = "Đã sửa xong - Chờ thanh toán"
@@ -138,10 +136,7 @@ def get_max_xe_moi_ngay() -> int:
 
 
 def kiem_tra_co_the_lap_psc(ma_ptn: str) -> tuple[bool, str, str | None, str | None]:
-    """
-    Kiểm tra một PTN có được phép tạo thêm PSC mới hay không.
-    Trả về: (cho_phep, thong_bao_loi, ma_psc_cu, ma_hd_cu)
-    """
+
     ma = (ma_ptn or "").strip().upper()
     ptn = db.session.get(PhieuTiepNhan, ma)
     if not ptn:
@@ -190,7 +185,6 @@ def kiem_tra_co_the_lap_psc(ma_ptn: str) -> tuple[bool, str, str | None, str | N
 def kiem_tra_cap_nhat_trang_thai(
     ma_ptn: str, ma_psc: str | None, trang_thai_moi: str
 ) -> tuple[bool, str]:
-    """Chặn tự chuyển sang 'Đã hoàn tất' không qua thanh toán và chặn sửa phiếu đã thanh toán."""
     tt_moi = (trang_thai_moi or "").strip()
     if tt_moi == TT_HOAN_TAT:
         return (
@@ -215,7 +209,6 @@ def kiem_tra_cap_nhat_trang_thai(
 
 
 def ds_ma_ptn_cho_sua_chua() -> list[str]:
-    """Chỉ gợi ý các PTN chưa hoàn tất/chưa thanh toán và chưa có PSC."""
     ptn_da_co_psc = db.session.query(PhieuSuaChua.maPTN)
     rows = (
         PhieuTiepNhan.query.filter(
@@ -318,9 +311,7 @@ def them_phieu_tiep_nhan(
     mo_ta_clean = mo_ta_loi.strip()
     loai_xe = tim_loai_xe(loai_xe_ten)
     ma_lt = ma_le_tan or get_ma_nv_mac_dinh(RoleEnum.LeTan)
-
-    dt_date = parse_ngay(ngay_nhan).date()
-    ngay_gio_tiep_nhan = datetime.combine(dt_date, datetime.now().time())
+    ngay_gio_tiep_nhan = datetime.now()
 
     for _ in range(3):
         try:
@@ -439,7 +430,6 @@ def load_danh_muc_loi() -> list[DanhMucLoi]:
 def load_danh_muc_loi_for_ui() -> list[dict]:
     result = []
     for loi in load_danh_muc_loi():
-        # Tự dò tên cột tiền công mặc định trong models.py
         tien_cong = getattr(loi, "tienCongMacDinh", None)
         if tien_cong is None:
             tien_cong = getattr(loi, "tienCong", None)
@@ -545,7 +535,6 @@ def luu_phieu_sua_chua(
         lk_map: dict[str, LinhKien] = {}
         for ma_lk, tong_sl in lk_tong_sl.items():
             lk = db.session.get(LinhKien, ma_lk)
-            # [UC5 - SỬA] Chặn dùng linh kiện đã ngừng sử dụng (trang mở từ trước)
             if lk and lk.trangThai != LK_DANG_DUNG:
                 return False, f"Linh kiện '{lk.tenLK}' đã ngừng sử dụng."
             if not lk or lk.soLuongTon <= 0 or tong_sl > lk.soLuongTon:
@@ -556,7 +545,7 @@ def luu_phieu_sua_chua(
                 )
             lk_map[ma_lk] = lk
 
-        # 1. Lưu PhieuSuaChua
+        # lưu phíu sc
         now = datetime.now()
         ma_psc = generate_ma_psc(now)
         psc = PhieuSuaChua(
@@ -570,7 +559,7 @@ def luu_phieu_sua_chua(
         db.session.add(psc)
         db.session.flush()
 
-        # 2. Lưu ChiTietSuaChua (hạng mục lỗi + tiền công thực tế)
+        # lưu chi tiết sc
         for idx, item in enumerate(ds_chi_tiet, start=1):
             loi = _tim_loi_theo_ten(item.get("hang_muc", ""), ds_loi)
             ma_lk = (item.get("ma_lk") or "").strip()
@@ -587,7 +576,7 @@ def luu_phieu_sua_chua(
             )
             db.session.add(ct_sc)
 
-        # 3. Lưu ChiTietLinhKien và trừ tồn kho LinhKien
+        # luu chi tiet lk
         for ma_lk, tong_sl in lk_tong_sl.items():
             lk = lk_map[ma_lk]
             don_gia = Decimal(lk.donGia)
@@ -603,7 +592,7 @@ def luu_phieu_sua_chua(
             lk.soLuongTon -= tong_sl
             db.session.add(ct_lk)
 
-        # 4. Đổi trạng thái phiếu tiếp nhận sang Đang sửa chữa
+        # đổi trạng thái
         ptn.trangThai = TT_DANG_SUA
 
         db.session.commit()
@@ -657,9 +646,7 @@ def cap_nhat_trang_thai_2_phieu(
     return True, f"Đã cập nhật trạng thái sang '{tt}'."
 
 
-# ==============================================================================
-# 6. UC04: THỐNG KÊ & BÁO CÁO (THEO CHUẨN GROUP_BY / EXTRACT CỦA THẦY)
-# ==============================================================================
+#thống kê
 def generate_ma_bao_cao() -> str:
     return _generate_seq_code(BaoCaoThongKe.maBaoCao, "BC", digits=4)
 
@@ -705,7 +692,7 @@ def thong_ke_tong_quan(tu_ngay: date, den_ngay: date) -> dict:
 
 
 def stats_doanh_thu_theo_ky(nam: int = None, period: str = "month") -> list[dict]:
-    """Thống kê doanh thu theo tháng ('month') hoặc quý ('quarter') trong năm."""
+
     nam_loc = nam or datetime.now().year
     ky_hop_le = "quarter" if period == "quarter" else "month"
     period_expr = func.extract(ky_hop_le, HoaDon.ngayLap)
@@ -750,7 +737,7 @@ def stats_doanh_thu_theo_ky(nam: int = None, period: str = "month") -> list[dict
 
 
 def stats_ty_le_loai_xe(tu_ngay: date, den_ngay: date) -> list[dict]:
-    """Thống kê số lượt tiếp nhận và tỷ lệ % theo từng Loại xe."""
+
     rows = (
         db.session.query(
             LoaiXe.maLoaiXe,
@@ -787,7 +774,7 @@ def stats_ty_le_loai_xe(tu_ngay: date, den_ngay: date) -> list[dict]:
 
 
 def stats_tan_suat_loi(tu_ngay: date, den_ngay: date) -> list[dict]:
-    """Thống kê tần suất lỗi thường gặp và tổng tiền công theo DanhMucLoi."""
+
     rows = (
         db.session.query(
             DanhMucLoi.maLoi,
@@ -824,7 +811,7 @@ def stats_tan_suat_loi(tu_ngay: date, den_ngay: date) -> list[dict]:
 
 
 def stats_linh_kien_tieu_thu(tu_ngay: date, den_ngay: date, limit: int = 10) -> list[dict]:
-    """Thống kê top linh kiện sử dụng nhiều nhất trong kỳ."""
+
     rows = (
         db.session.query(
             LinhKien.maLK,
@@ -896,9 +883,7 @@ def load_lich_su_bao_cao(limit: int = 10) -> list[dict]:
     ]
 
 
-# ==============================================================================
-# 7. UC03: THANH TOÁN & LẬP HÓA ĐƠN
-# ==============================================================================
+#thanh toán, hd
 def generate_ma_hd() -> str:
     return _generate_seq_code(HoaDon.maHD, "HD", digits=4)
 
@@ -917,7 +902,6 @@ def _lay_thong_tin_xe_khach(ptn: PhieuTiepNhan | None) -> dict:
 
 
 def _tinh_chi_tiet_psc(psc: PhieuSuaChua) -> dict:
-    """Tính lại chi tiết tiền công, linh kiện và tổng trước thuế trực tiếp từ CSDL."""
     rows_cong = (
         db.session.query(ChiTietSuaChua, DanhMucLoi.tenLoi)
         .outerjoin(DanhMucLoi, DanhMucLoi.maLoi == ChiTietSuaChua.maLoi)
@@ -973,7 +957,7 @@ def _tinh_chi_tiet_psc(psc: PhieuSuaChua) -> dict:
 
 
 def load_ds_psc_cho_thanh_toan(tu_khoa: str = "") -> list[dict]:
-    """Chỉ lấy phiếu sửa chữa đã chuyển sang 'Đã sửa xong - Chờ thanh toán' và chưa có hóa đơn."""
+
     kw = (tu_khoa or "").strip().lower()
     ds_psc = (
         PhieuSuaChua.query.outerjoin(HoaDon, HoaDon.maPsc == PhieuSuaChua.maPsc)
@@ -1135,7 +1119,7 @@ def lap_hoa_don(
             if tien_khach_dua < tong_thanh_toan:
                 return (
                     False,
-                    f"Tiền khách đưa ({tien_khach_dua:,.0f} đ) nhỏ hơn tổng thanh toán ({tong_thanh_toan:,.0f} đ).",
+                    f"Tiền khách đưa ({tien_khach_dua:,.0f} đ) nhỏ hơn tổng thanh toán ({tong_thanh_toan:,.0f} Đ).",
                     None,
                 )
             tien_thua = tien_khach_dua - tong_thanh_toan
@@ -1168,7 +1152,7 @@ def lap_hoa_don(
         )
         db.session.add(hd)
 
-        # Cập nhật đồng bộ trạng thái sang Đã hoàn tất
+        # đồng bộ tt
         psc.trangThai = TT_HOAN_TAT
         if ptn:
             ptn.trangThai = TT_HOAN_TAT
@@ -1202,9 +1186,7 @@ def load_lich_su_hoa_don(limit: int = 15) -> list[dict]:
     return ket_qua
 
 
-# ==============================================================================
-# [UC5 - THÊM MỚI] UC5.1: DANH MỤC LINH KIỆN
-# ==============================================================================
+# qly linh kien
 LK_DANG_DUNG = "Đang sử dụng"
 LK_NGUNG_DUNG = "Ngừng sử dụng"
 
@@ -1234,7 +1216,7 @@ def tim_linh_kien(tu_khoa: str = "", trang_thai: str = "") -> list[dict]:
 
 
 def get_nhom_linh_kien() -> list[dict]:
-    """Nhóm hạng mục (theo tiền tố mã) để trang Sửa chữa xếp đúng linh kiện mới."""
+
     ten_loi = {l.maLoi: l.tenLoi for l in load_danh_muc_loi()}
     return [
         {"tien_to": tien_to, "ten": ten_loi[ma_loi]}
@@ -1255,7 +1237,7 @@ def _generate_ma_lk(tien_to: str) -> str:
 
 
 def validate_linh_kien(data: dict, ma_lk: str = None) -> tuple[dict, dict]:
-    """Trả về (dữ liệu đã chuẩn hóa, lỗi theo từng trường)."""
+
     sach, loi = {}, {}
 
     for field, nhan, toi_da in (
@@ -1327,9 +1309,7 @@ def get_linh_kien(ma_lk: str, khoa_dong: bool = False) -> LinhKien | None:
     return db.session.get(LinhKien, ma_lk, with_for_update=True if khoa_dong else None)
 
 
-# ==============================================================================
-# [UC5 - THÊM MỚI] UC5.2 & UC5.3: QUY ĐỊNH
-# ==============================================================================
+#qly quy định
 QUY_DINH = {
     "vat": {"maQd": "QD_VAT", "tenQd": "Thuế VAT", "donVi": "%", "mac_dinh": "10"},
     "max_xe": {
@@ -1344,7 +1324,6 @@ QUY_DINH = {
 def _tim_quy_dinh(loai: str) -> QuyDinh | None:
     qd = db.session.get(QuyDinh, QUY_DINH[loai]["maQd"])
     if not qd and loai == "vat":
-        # CSDL có sẵn có thể đặt mã khác cho quy định VAT
         qd = (
             QuyDinh.query.filter(
                 QuyDinh.tenQd.contains("VAT"), QuyDinh.trangThai == "Đang áp dụng"
@@ -1382,7 +1361,6 @@ def dem_xe_hom_nay() -> int:
 
 
 def validate_quy_dinh(loai: str, gia_tri) -> tuple[str | None, str | None]:
-    """Trả về (giá trị chuẩn hóa, thông báo lỗi)."""
     text = str(gia_tri if gia_tri is not None else "").strip()
 
     if loai == "vat":
@@ -1422,9 +1400,7 @@ def cap_nhat_quy_dinh(loai: str, gia_tri: str) -> None:
         raise
 
 
-# ==============================================================================
-# [ĐĂNG KÝ - THÊM MỚI] TÀI KHOẢN NHÂN VIÊN
-# ==============================================================================
+#dky tk nhan vien
 MAT_KHAU_TOI_THIEU = 5
 
 
