@@ -26,10 +26,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let choSuaTienCong = false;
 
-    const baoThongBao = (noiDung, tieuDe = "Thông báo") => {
-        if (typeof hienThongBao === "function") hienThongBao(noiDung, tieuDe);
-        else alert(noiDung);
-    };
 
     const formatVnd = (n) => Number(n || 0).toLocaleString("vi-VN") + " Đ";
 
@@ -38,15 +34,43 @@ document.addEventListener("DOMContentLoaded", () => {
         if (btnLuu) btnLuu.disabled = true;
     }
 
+    function khoaBang(dangKhoa) {
+        tbody.querySelectorAll(".sel-hm, .sel-lk").forEach((sel) => {
+            sel.style.pointerEvents = dangKhoa ? "none" : "";
+            sel.tabIndex = dangKhoa ? -1 : 0;
+            sel.classList.toggle("bg-light", dangKhoa);
+            if (dangKhoa) sel.blur();
+        });
+
+        tbody.querySelectorAll(".inp-sl").forEach((inp) => {
+            inp.readOnly = dangKhoa;
+            inp.classList.toggle("bg-light", dangKhoa);
+        });
+
+        tbody.querySelectorAll(".inp-tien-cong").forEach((inp) => {
+            const khoaTc = dangKhoa || !choSuaTienCong;
+            inp.readOnly = khoaTc;
+            inp.classList.toggle("bg-light", khoaTc);
+        });
+
+        if (btnThemDong) btnThemDong.disabled = dangKhoa;
+    }
+
     function capNhatStt() {
         tbody.querySelectorAll("tr").forEach((tr, i) => {
             tr.querySelector(".cell-stt").textContent = i + 1;
         });
     }
 
-    function taoOptionsLinhKien() {
-        return `<option value="">-- Chọn linh kiện --</option>` +
-            DS_LINH_KIEN.map((lk) => `<option value="${lk.id}">${lk.ten_linh_kien}</option>`).join("");
+    function fillLinhKien(selLk, hangMuc) {
+        const filtered = hangMuc
+            ? DS_LINH_KIEN.filter((x) => x.hang_muc === hangMuc)
+            : [];
+        selLk.innerHTML =
+            `<option value="">-- Chọn linh kiện --</option>` +
+            filtered
+                .map((lk) => `<option value="${lk.id}">${lk.ten_linh_kien}</option>`)
+                .join("");
     }
 
     function capNhatDong(tr) {
@@ -63,7 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
             tonCell.textContent = item.so_luong_ton_kho;
 
             if (item.so_luong_ton_kho <= 0) {
-                baoThongBao(`Linh kiện "${item.ten_linh_kien}" đã hết tồn kho.`, "Cảnh báo tồn kho");
+                hienThongBao(`Linh kiện "${item.ten_linh_kien}" đã hết tồn kho.`, "Cảnh báo tồn kho");
                 selLk.value = "";
                 giaInput.value = 0;
                 tonCell.textContent = 0;
@@ -73,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             let sl = Math.max(0, parseInt(slInput.value || "0", 10));
             if (sl > item.so_luong_ton_kho) {
-                baoThongBao(
+                hienThongBao(
                     `Linh kiện "${item.ten_linh_kien}" chỉ còn tồn kho ${item.so_luong_ton_kho}.`,
                     "Vượt tồn kho"
                 );
@@ -111,7 +135,7 @@ document.addEventListener("DOMContentLoaded", () => {
             </td>
             <td>
                 <select name="linh_kien_id[]" class="form-select form-select-sm sel-lk">
-                    ${taoOptionsLinhKien()}
+                    <option value="">-- Chọn linh kiện --</option>
                 </select>
             </td>
             <td class="text-center cell-ton">0</td>
@@ -130,6 +154,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const inpTienCong = tr.querySelector(".inp-tien-cong");
 
         selHm.addEventListener("change", () => {
+            fillLinhKien(selLk, selHm.value);
             inpTienCong.value = selHm.value ? (TIEN_CONG_BY_HM[selHm.value] ?? 0) : "";
             capNhatDong(tr);
             danhDauChuaTinh();
@@ -147,6 +172,7 @@ document.addEventListener("DOMContentLoaded", () => {
         form?.reset();
         tbody.innerHTML = "";
         if (tongEl) tongEl.textContent = "0 Đ";
+        if (btnThemDong) btnThemDong.disabled = false;
         danhDauChuaTinh();
         themDong();
     }
@@ -155,11 +181,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     btnDieuChinh?.addEventListener("click", () => {
         choSuaTienCong = true;
-        document.querySelectorAll(".inp-tien-cong").forEach((el) => {
-            el.readOnly = false;
-            el.classList.remove("bg-light");
-        });
-        document.querySelector(".inp-tien-cong")?.focus();
+        khoaBang(false);
+        danhDauChuaTinh();
+        tbody.querySelector(".inp-tien-cong")?.focus();
     });
 
     btnHuyDon?.addEventListener("click", resetBang);
@@ -170,15 +194,16 @@ document.addEventListener("DOMContentLoaded", () => {
         if (tongEl) tongEl.textContent = formatVnd(tong);
 
         if (tong <= 0) {
-            baoThongBao("Vui lòng chọn ít nhất 1 hạng mục hoặc linh kiện trước khi tính tiền.");
+            hienThongBao("Vui lòng chọn ít nhất 1 hạng mục hoặc linh kiện trước khi tính tiền.");
             danhDauChuaTinh();
             return;
         }
         if (CO_XE_INFO) {
             if (inpDaTinh) inpDaTinh.value = "1";
             if (btnLuu) btnLuu.disabled = false;
+            khoaBang(true);
         } else {
-            baoThongBao("Vui lòng tra cứu mã phiếu tiếp nhận hoặc biển số xe trước khi lưu phiếu.", "Chưa chọn xe");
+            hienThongBao("Vui lòng tra cứu mã phiếu tiếp nhận hoặc biển số xe trước khi lưu phiếu.", "Chưa chọn xe");
         }
     });
 
