@@ -34,7 +34,7 @@
     </div>
 {% endif %}
 
-<!-- FORM TIẾP NHẬN NGANG -->
+
 <div class="app-card p-4 mb-3">
     <form method="post" action="{{ url_for('tiepnhan') }}">
         <fieldset {% if so_xe_hom_nay >= Max_xe %}disabled{% endif %}>
@@ -64,7 +64,7 @@
                 <div class="col-md-3">
                     <label class="form-label fw-semibold small mb-1">Ngày nhận</label>
                     <input type="text" id="ngay_nhan" name="ngay_nhan" class="form-control"
-                           value="{{ ngay_hien_tai }}" placeholder="dd/mm/yyyy">
+                           value="{{ ngay_hien_tai }}" placeholder="dd/mm/yyyy" readonly>
                 </div>
             </div>
 
@@ -87,7 +87,7 @@
     </form>
 </div>
 
-<!-- BẢNG TIẾP NHẬN XE HÔM NAY -->
+
 <div class="app-card p-3">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <form method="get" action="{{ url_for('tiepnhan') }}" class="d-flex flex-wrap align-items-center gap-2 mb-0">
@@ -164,18 +164,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-    const ngayInput = document.getElementById("ngay_nhan");
-    const maPtnInput = document.getElementById("ma_ptn");
-    if (ngayInput && maPtnInput) {
-        ngayInput.addEventListener("change", async () => {
-            const ngay = encodeURIComponent(ngayInput.value.trim());
-            try {
-                const res = await fetch(`/api/ma-ptn-moi?ngay=${ngay}`);
-                const data = await res.json();
-                if (data.ma_ptn) maPtnInput.value = data.ma_ptn;
-            } catch (e) {}
-        });
-    }
-</script>
+<script src="{{ url_for('static', filename='js/tiepnhan.js') }}"></script>
 {% endblock %}

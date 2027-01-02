@@ -88,7 +88,7 @@
     </div>
 {% endif %}
 
-<!-- KHU VỰC 1A: XEM & IN HÓA ĐƠN ĐÃ THANH TOÁN -->
+<!-- xem,in hoá đơn -->
 {% if hoa_don %}
 <div id="hoa-don-in" class="invoice-sheet">
     <div class="text-center border-bottom border-dark pb-3 mb-3">
@@ -182,7 +182,7 @@
 </div>
 {% endif %}
 
-<!-- KHU VỰC 1B: FORM LẬP HÓA ĐƠN CHO PHIẾU ĐANG CHỌN -->
+<!--lập hoá đơn -->
 {% if phieu_chon %}
 <div class="info-box no-print">
     <div class="row gy-2">
@@ -279,7 +279,6 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold mb-1">Thuế VAT (%)</label>
-                            <!-- [UC5 - SỬA] Lấy theo quy định, thu ngân không sửa được -->
                             <input type="number" name="ty_le_vat" id="inp-vat"
                                    class="form-control form-control-sm bg-light" value="{{ ty_le_vat }}" readonly>
                         </div>
@@ -300,11 +299,11 @@
                         </div>
                         <div class="d-flex justify-content-between mb-1">
                             <span>Tiền VAT:</span>
-                            <span id="txt-vat">0 ₫</span>
+                            <span id="txt-vat">0 Đ</span>
                         </div>
                         <div class="d-flex justify-content-between border-top pt-1 fs-6 fw-bold text-primary">
                             <span>Tổng thanh toán:</span>
-                            <span id="txt-tong-tt">0 ₫</span>
+                            <span id="txt-tong-tt">0 Đ</span>
                         </div>
                     </div>
 
@@ -317,7 +316,7 @@
                         </select>
                     </div>
 
-                    <!-- KHỐI TIỀN MẶT / POS -->
+                    <!-- tiền mặt -->
                     <div id="box-tien-mat">
                         <div class="mb-2">
                             <div class="d-flex justify-content-between align-items-center mb-1">
@@ -332,11 +331,11 @@
 
                         <div class="d-flex justify-content-between align-items-center mb-3 small">
                             <span class="fw-semibold">Tiền thừa trả khách:</span>
-                            <span id="txt-tien-thua" class="fw-bold text-success">0 ₫</span>
+                            <span id="txt-tien-thua" class="fw-bold text-success">0 Đ</span>
                         </div>
                     </div>
 
-                    <!-- KHỐI MÃ QR CHUYỂN KHOẢN -->
+                    <!-- qr-->
                     <div id="box-vietqr" class="qr-panel d-none">
                         <div class="text-center mb-2">
                             <div class="fw-bold text-primary small text-uppercase mb-2">
@@ -358,7 +357,7 @@
                             </div>
                             <div class="d-flex justify-content-between">
                                 <span class="text-muted">Số tiền:</span>
-                                <strong class="text-primary" id="qr-so-tien">0 ₫</strong>
+                                <strong class="text-primary" id="qr-so-tien">0 Đ</strong>
                             </div>
                             <div class="d-flex justify-content-between">
                                 <span class="text-muted">Nội dung CK:</span>
@@ -380,7 +379,7 @@
 </div>
 {% endif %}
 
-<!-- KHU VỰC 2: DANH SÁCH PHIẾU SỬA CHỮA CHỜ THANH TOÁN -->
+<!-- ds phiếu chưa tt -->
 <div class="app-card mb-3 no-print">
     <div class="app-card-header d-flex justify-content-between align-items-center">
         <span>Danh sách phiếu sửa chữa chờ thanh toán</span>
@@ -428,7 +427,7 @@
     </div>
 </div>
 
-<!-- KHU VỰC 3: LỊCH SỬ HÓA ĐƠN ĐÃ THANH TOÁN -->
+<!-- ls hoá đơn -->
 <div class="app-card no-print">
     <div class="app-card-header">Lịch sử hóa đơn đã thanh toán</div>
     <div class="p-3 table-responsive">
@@ -475,94 +474,12 @@
 {% block extra_js %}
 {% if phieu_chon %}
 <script>
-    const MA_PSC = {{ phieu_chon.ma_psc | tojson }};
-    const TONG_TRUOC_THUE = {{ phieu_chon.tong_truoc_thue | tojson }};
-    const VIETQR_CFG = {{ vietqr_cfg | tojson }};
-
-    const inpVat = document.getElementById("inp-vat");
-    const txtVat = document.getElementById("txt-vat");
-    const txtTongTt = document.getElementById("txt-tong-tt");
-    const selPt = document.getElementById("sel-phuong-thuc");
-    const boxTienMat = document.getElementById("box-tien-mat");
-    const boxVietQr = document.getElementById("box-vietqr");
-    const imgVietQr = document.getElementById("img-vietqr");
-    const qrSoTien = document.getElementById("qr-so-tien");
-    const inpKhachDua = document.getElementById("inp-khach-dua");
-    const txtTienThua = document.getElementById("txt-tien-thua");
-    const btnDuTien = document.getElementById("btn-du-tien");
-    const btnXacNhan = document.getElementById("btn-xac-nhan-tt");
-
-    function vnd(n) {
-        return Number(n || 0).toLocaleString("vi-VN") + " ₫";
-    }
-
-    function getTongThanhToan() {
-        const vatRate = Math.min(100, Math.max(0, parseFloat(inpVat.value || "0")));
-        const tienVat = Math.round((TONG_TRUOC_THUE * vatRate) / 100);
-        return { tienVat, tong: Math.round(TONG_TRUOC_THUE + tienVat) };
-    }
-
-    function capNhatAnhVietQr(tong) {
-        const noiDung = `SUAXE ${MA_PSC}`;
-        imgVietQr.src =
-            `https://img.vietqr.io/image/${encodeURIComponent(VIETQR_CFG.BANK_ID)}-${encodeURIComponent(VIETQR_CFG.ACCOUNT_NO)}-${encodeURIComponent(VIETQR_CFG.TEMPLATE)}.png` +
-            `?amount=${tong}&addInfo=${encodeURIComponent(noiDung)}&accountName=${encodeURIComponent(VIETQR_CFG.ACCOUNT_NAME)}`;
-        qrSoTien.textContent = vnd(tong);
-    }
-
-    function capNhatTinhToan() {
-        const { tienVat, tong } = getTongThanhToan();
-        txtVat.textContent = vnd(tienVat);
-        txtTongTt.textContent = vnd(tong);
-
-        if (selPt.value === "Chuyển khoản") {
-            boxTienMat.classList.add("d-none");
-            boxVietQr.classList.remove("d-none");
-            inpKhachDua.value = tong;
-            capNhatAnhVietQr(tong);
-            btnXacNhan.disabled = tong <= 0;
-        } else {
-            boxVietQr.classList.add("d-none");
-            boxTienMat.classList.remove("d-none");
-
-            if (selPt.value !== "Tiền mặt") {
-                inpKhachDua.value = tong;
-                inpKhachDua.readOnly = true;
-                btnDuTien.classList.add("d-none");
-                txtTienThua.textContent = vnd(0);
-                txtTienThua.classList.remove("text-danger");
-                txtTienThua.classList.add("text-success");
-                btnXacNhan.disabled = tong <= 0;
-            } else {
-                inpKhachDua.readOnly = false;
-                btnDuTien.classList.remove("d-none");
-                const khachDua = parseFloat(inpKhachDua.value || "0");
-                const thua = khachDua - tong;
-                if (thua < 0) {
-                    txtTienThua.textContent = "Thiếu " + vnd(Math.abs(thua));
-                    txtTienThua.classList.remove("text-success");
-                    txtTienThua.classList.add("text-danger");
-                    btnXacNhan.disabled = true;
-                } else {
-                    txtTienThua.textContent = vnd(thua);
-                    txtTienThua.classList.remove("text-danger");
-                    txtTienThua.classList.add("text-success");
-                    btnXacNhan.disabled = tong <= 0;
-                }
-            }
-        }
-    }
-
-    btnDuTien.addEventListener("click", () => {
-        inpKhachDua.value = getTongThanhToan().tong;
-        capNhatTinhToan();
-    });
-    inpVat.addEventListener("input", capNhatTinhToan);
-    selPt.addEventListener("change", capNhatTinhToan);
-    inpKhachDua.addEventListener("input", capNhatTinhToan);
-
-    inpKhachDua.value = getTongThanhToan().tong;
-    capNhatTinhToan();
+    window.THANH_TOAN_CONFIG = {
+        maPsc: {{ phieu_chon.ma_psc | tojson }},
+        tongTruocThue: {{ phieu_chon.tong_truoc_thue | tojson }},
+        vietqrCfg: {{ vietqr_cfg | tojson }}
+    };
 </script>
+<script src="{{ url_for('static', filename='js/thanhtoan.js') }}"></script>
 {% endif %}
 {% endblock %}

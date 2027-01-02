@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Lập phiếu sửa chữa - Quản lý Trung tâm Sửa xe{% endblock %}
-
 {% block extra_head %}
 <style>
     .vehicle-banner {
@@ -58,7 +57,7 @@
     </div>
 {% endif %}
 
-<!-- BANNER THÔNG TIN XE -->
+<!-- tt xe -->
 <div class="vehicle-banner">
     <div class="row gy-2">
         <div class="col-md-4">
@@ -102,7 +101,7 @@
     </div>
 </div>
 
-<!-- KHÓA FORM KHI PTN ĐÃ CÓ PSC HOẶC ĐÃ HOÀN TẤT THANH TOÁN -->
+<!-- khoá tạo phiếu mới-->
 {% if xe_info and not co_the_lap_psc %}
 <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
@@ -118,7 +117,7 @@
     {% endif %}
 </div>
 {% else %}
-<!-- KHUNG CHI TIẾT SỬA CHỮA -->
+<!-- chi tiết sc-->
 <div class="app-card p-3 mb-4">
     <form method="post"
           action="{{ url_for('phieu_sua_chua', bien_so=xe_info.ma_ptn if xe_info else '') }}"
@@ -179,19 +178,18 @@
                     {% if not xe_info or not da_tinh_tien %}disabled{% endif %}>
                 Lưu phiếu
             </button>
-            <button type="button" id="btn-dieu-chinh" class="btn btn-info text-white"
-        onclick="document.querySelectorAll('.inp-tien-cong').forEach(el => { el.readOnly = false; el.classList.remove('bg-light'); }); document.querySelector('.inp-tien-cong')?.focus();">
+            <button type="button" id="btn-dieu-chinh" class="btn btn-info text-white">
     Điều chỉnh giá
 </button>
             <button type="reset" class="btn btn-danger" onclick="resetBang()">
-                - Hủy đơn
+                Hủy đơn
             </button>
         </div>
     </form>
 </div>
 {% endif %}
 
-<!-- LỊCH SỬ PHIẾU SỬA CHỮA -->
+<!-- lịch sử -->
 {% if ds_phieu_sua_chua %}
 <div class="app-card p-3">
     <div class="app-card-header mb-3">Lịch sử phiếu sửa chữa &amp; Cập nhật trạng thái</div>
@@ -263,139 +261,12 @@
 {% block extra_js %}
 {% if not xe_info or co_the_lap_psc %}
 <script>
-    const DS_LINH_KIEN = {{ ds_linh_kien | tojson }};
-    const DS_DANH_MUC_LOI = {{ ds_danh_muc_loi | tojson }};
-    const TIEN_CONG_BY_HM = Object.fromEntries(
-        DS_DANH_MUC_LOI.map(x => [x.ten_loi, x.tien_cong_mac_dinh])
-    );
-    const DS_HANG_MUC = DS_DANH_MUC_LOI.length
-        ? DS_DANH_MUC_LOI.map(x => x.ten_loi)
-        : [...new Set(DS_LINH_KIEN.map(x => x.hang_muc).filter(Boolean))];
-    const tbody = document.getElementById("tbody-chi-tiet");
-    const tongEl = document.getElementById("tong-tien-hien-thi");
-    const inpDaTinh = document.getElementById("inp-da-tinh-tien");
-    const btnLuu = document.getElementById("btn-luu-phieu");
-
-    function formatVnd(n) {
-        return Number(n || 0).toLocaleString("vi-VN") + " Đ";
-    }
-
-    function danhDauChuaTinh() {
-        if (inpDaTinh) inpDaTinh.value = "0";
-        if (btnLuu) btnLuu.disabled = true;
-    }
-
-    function capNhatStt() {
-        tbody.querySelectorAll("tr").forEach((tr, i) => {
-            tr.querySelector(".cell-stt").textContent = i + 1;
-        });
-    }
-
-    function fillLinhKien(selLk, hangMuc) {
-        const filtered = hangMuc ? DS_LINH_KIEN.filter(x => x.hang_muc === hangMuc) : DS_LINH_KIEN;
-        selLk.innerHTML = `<option value="">-- Chọn linh kiện --</option>` +
-            filtered.map(lk => `<option value="${lk.id}">${lk.ten_linh_kien}</option>`).join("");
-    }
-
-    function capNhatDong(tr) {
-        const maLk = tr.querySelector(".sel-lk").value;
-        const item = DS_LINH_KIEN.find(x => x.id === maLk);
-        const giaInput = tr.querySelector(".inp-gia");
-        const tonCell = tr.querySelector(".cell-ton");
-        const slInput = tr.querySelector(".inp-sl");
-        const chiPhiCell = tr.querySelector(".cell-chiphi");
-        const tienCong = Math.max(0, parseFloat(tr.querySelector(".inp-tien-cong").value || "0"));
-
-        if (item) {
-            giaInput.value = item.don_gia;
-            tonCell.textContent = item.so_luong_ton_kho;
-            if (item.so_luong_ton_kho <= 0) {
-                alert(`Linh kiện "${item.ten_linh_kien}" đã hết tồn kho.`);
-                tr.querySelector(".sel-lk").value = "";
-                giaInput.value = 0;
-                tonCell.textContent = 0;
-                chiPhiCell.textContent = formatVnd(tienCong);
-                return tienCong;
-            }
-            const sl = Math.max(0, parseInt(slInput.value || "0", 10));
-            const chiPhi = item.don_gia * sl + tienCong;
-            chiPhiCell.textContent = formatVnd(chiPhi);
-            return chiPhi;
-        }
-
-        giaInput.value = 0;
-        tonCell.textContent = 0;
-        chiPhiCell.textContent = formatVnd(tienCong);
-        return tienCong;
-    }
-
-    function themDong() {
-        const tr = document.createElement("tr");
-        const hmOptions = `<option value="">-- Chọn hạng mục --</option>` +
-            DS_HANG_MUC.map(hm => `<option value="${hm}">${hm}</option>`).join("");
-        tr.innerHTML = `
-            <td class="text-center cell-stt">1</td>
-            <td>
-                <select name="hang_muc[]" class="form-select form-select-sm sel-hm">
-                    ${hmOptions}
-                </select>
-            </td>
-            <td>
-                <input type="number" class="form-control form-control-sm text-end inp-gia" value="0" readonly>
-            </td>
-            <td>
-                <select name="linh_kien_id[]" class="form-select form-select-sm sel-lk">
-                    <option value="">-- Chọn linh kiện --</option>
-                </select>
-            </td>
-            <td class="text-center cell-ton">0</td>
-            <td>
-                <input type="number" name="so_luong[]" class="form-control form-control-sm inp-sl" min="0" value="1">
-            </td>
-            <td>
-                <input type="number" name="tien_cong[]" class="form-control form-control-sm inp-tien-cong"
-                       min="0" step="10000" placeholder="VNĐ" readonly>
-            </td>
-            <td class="text-end fw-semibold cell-chiphi">0 Đ</td>
-        `;
-
-        const selHm = tr.querySelector(".sel-hm");
-        const selLk = tr.querySelector(".sel-lk");
-        const inpTienCong = tr.querySelector(".inp-tien-cong");
-
-        selHm.addEventListener("change", () => {
-            fillLinhKien(selLk, selHm.value);
-            inpTienCong.value = selHm.value ? (TIEN_CONG_BY_HM[selHm.value] ?? 0) : "";
-            capNhatDong(tr);
-            danhDauChuaTinh();
-        });
-        selLk.addEventListener("change", () => { capNhatDong(tr); danhDauChuaTinh(); });
-        tr.querySelector(".inp-sl").addEventListener("input", () => { capNhatDong(tr); danhDauChuaTinh(); });
-        tr.querySelector(".inp-tien-cong").addEventListener("input", () => { capNhatDong(tr); danhDauChuaTinh(); });
-
-        tbody.appendChild(tr);
-        capNhatStt();
-    }
-
-    function resetBang() {
-        tbody.innerHTML = "";
-        tongEl.textContent = "0 Đ";
-        danhDauChuaTinh();
-        themDong();
-    }
-
-    document.getElementById("btn-them-dong").addEventListener("click", themDong);
-    document.getElementById("btn-tinh-tien").addEventListener("click", () => {
-        let tong = 0;
-        tbody.querySelectorAll("tr").forEach(tr => { tong += capNhatDong(tr); });
-        tongEl.textContent = formatVnd(tong);
-        {% if xe_info %}
-        inpDaTinh.value = "1";
-        btnLuu.disabled = false;
-        {% endif %}
-    });
-
-    themDong();
+    window.SUA_CHUA_CONFIG = {
+        dsLinhKien: {{ ds_linh_kien | tojson }},
+        dsDanhMucLoi: {{ ds_danh_muc_loi | tojson }},
+        coXeInfo: {{ (xe_info is not none) | tojson }}
+    };
 </script>
+<script src="{{ url_for('static', filename='js/suachua.js') }}"></script>
 {% endif %}
 {% endblock %}

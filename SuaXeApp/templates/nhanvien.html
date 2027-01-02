@@ -6,7 +6,7 @@
     <label class="form-label fw-semibold" for="{{ ten }}">{{ nhan }}</label>
     <input type="{{ loai }}" class="form-control {% if errors[ten] %}is-invalid{% endif %}"
            id="{{ ten }}" name="{{ ten }}" {% if bat_buoc %}required{% endif %}
-           {% if loai == "password" %}autocomplete="new-password"{% else %}value="{{ form.get(ten, '') }}"{% endif %}>
+           {% if loai =="password" %}autocomplete="new-password"{% else %}value="{{ form.get(ten, '') }}"{% endif %}>
     <div class="invalid-feedback">{{ errors[ten] }}</div>
 </div>
 {% endmacro %}

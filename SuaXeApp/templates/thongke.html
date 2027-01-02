@@ -238,35 +238,11 @@
 
 {% block extra_js %}
 <script>
-    const doanhThuData = {{ ds_doanh_thu | tojson }};
-    const loaiXeData = {{ ds_loai_xe | tojson }};
-    const loiData = {{ ds_loi | tojson }};
-
-    new Chart(document.getElementById('chartDoanhThu'), {
-        type: 'bar',
-        data: {
-            labels: doanhThuData.map(x => x.nhan),
-            datasets: [{ label: 'Doanh thu (VNĐ)', data: doanhThuData.map(x => x.doanh_thu), backgroundColor: '#0d6efd', borderRadius: 0 }]
-        },
-        options: { responsive: true, scales: { y: { beginAtZero: true } } }
-    });
-
-    new Chart(document.getElementById('chartLoaiXe'), {
-        type: 'doughnut',
-        data: {
-            labels: loaiXeData.map(x => x.ten_loai_xe),
-            datasets: [{ data: loaiXeData.map(x => x.so_luot), backgroundColor: ['#0d6efd', '#3d8bfd', '#6ea8fe', '#9ec5fe', '#0a58ca'] }]
-        },
-        options: { responsive: true }
-    });
-
-    new Chart(document.getElementById('chartLoi'), {
-        type: 'bar',
-        data: {
-            labels: loiData.map(x => x.ten_loi),
-            datasets: [{ label: 'Số lần', data: loiData.map(x => x.so_lan), backgroundColor: '#3d8bfd', borderRadius: 0 }]
-        },
-        options: { indexAxis: 'y', responsive: true, scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } } }
-    });
+    window.THONG_KE_CONFIG = {
+        doanhThu: {{ ds_doanh_thu | tojson }},
+        loaiXe: {{ ds_loai_xe | tojson }},
+        loi: {{ ds_loi | tojson }}
+    };
 </script>
+<script src="{{ url_for('static', filename='js/thongke.js') }}"></script>
 {% endblock %}

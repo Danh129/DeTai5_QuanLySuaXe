@@ -1,4 +1,4 @@
-// [UC5.2 & UC5.3] Quy định VAT và số xe tối đa
+
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".form-quy-dinh").forEach((form) => {
     const card = form.closest(".app-card");
@@ -22,7 +22,6 @@ document.addEventListener("DOMContentLoaded", () => {
         laVat ? "Đã hủy, giữ nguyên thuế VAT hiện tại." : "Đã hủy, giữ nguyên giới hạn hiện tại.", "info");
     }
 
-    // Trả về thông báo lỗi, chuỗi rỗng nếu hợp lệ
     function kiemTra(v) {
       if (laVat) {
         return /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) <= 100

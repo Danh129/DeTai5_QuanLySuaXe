@@ -1,8 +1,4 @@
-"""Công cụ tài khoản, chạy ở thư mục gốc dự án:
-    python dat_mat_khau.py                         xem tài khoản và lý do không đăng nhập được
-    python dat_mat_khau.py <tenDangNhap>           đặt lại mật khẩu
-    python dat_mat_khau.py --tao-quan-ly <ten>     tạo tài khoản Quản lý đầu tiên
-"""
+
 import getpass
 import re
 import sys
